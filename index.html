@@ -59,7 +59,7 @@ h3{font:600 15px/1.4 var(--f-display);margin:0}
 .bar .grow{flex:1 1 180px;min-width:0}
 .sheet{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;display:grid;gap:10px;box-shadow:var(--shadow)}
 .sheet[hidden]{display:none}
-body.cash label:has(#p_cost),body.cash #stats{display:none!important}
+body.cash label:has(#p_cost),body.cash #stats,body.cash #dashVeh{display:none!important}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 label{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:500;min-width:0}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;width:100%;min-width:0}
@@ -177,7 +177,6 @@ button.sm,.btn.sm{padding:5px 10px;font-size:13px}
   <div class="brand"><h1 id="storeTitle">متابعة العملاء</h1><span class="sub" id="syncState">جاري التحميل...</span></div>
   </header>
 <main>
-<div class="bar" id="x_bar" style="justify-content:flex-end"><button class="sm ghost" data-act="x-print">طباعة الصفحة</button><button class="sm ghost" data-act="x-csv">إكسيل</button></div>
 
 <!-- لوحة التحكم -->
 <section class="panel" id="p-dash" hidden>
@@ -207,6 +206,9 @@ button.sm,.btn.sm{padding:5px 10px;font-size:13px}
   <div style="height:16px"></div>
   <h2>نواقص المخزن</h2>
   <div class="list" id="dashLow"></div>
+  <div style="height:16px"></div>
+  <div class="list" id="dashVeh"></div>
+  <div class="list" id="dashExp"></div>
   <div style="height:16px"></div>
   <h2>مواسم قربت</h2>
   <div class="list" id="dashSeason"></div>
@@ -308,6 +310,7 @@ button.sm,.btn.sm{padding:5px 10px;font-size:13px}
         <label>المورد<select id="p_sup"></select></label>
         <label id="p_openL">رصيد افتتاحي (الكمية الموجودة دلوقتي)<input id="p_open" inputmode="decimal" placeholder="0"></label>
       </div>
+      <label>تاريخ الصلاحية (لو المنتج ليه صلاحية)<input id="p_exp" type="date"></label>
       <label>ملاحظات<input id="p_note"></label>
       <div class="bar"><button class="pri" type="submit">حفظ المنتج</button><button type="button" data-act="iv-prod-cancel">إلغاء</button></div>
     </form>
@@ -626,6 +629,67 @@ button.sm,.btn.sm{padding:5px 10px;font-size:13px}
   <div id="finBody" style="margin-top:10px"></div>
 </section>
 
+<!-- بيع سريع -->
+<section class="panel" id="p-pos" hidden>
+  <h2>بيع سريع</h2>
+  <div class="bar"><input id="pos_q" placeholder="ابحث بالاسم أو اكتب الكود واضغط Enter" class="grow" autocomplete="off" aria-label="بحث منتج"></div>
+  <div class="list" id="posTiles" style="margin-top:8px;max-height:36vh;overflow:auto"></div>
+  <h2 style="margin-top:12px">السلة</h2>
+  <div class="list" id="posCart"></div>
+  <div id="posSum" style="margin-top:8px"></div>
+  <div class="sheet" style="margin-top:8px">
+    <label>العميل<select id="pos_cust"></select></label>
+    <label id="posPtsRow" hidden style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="pos_pts" style="width:20px;height:20px"><span id="posPtsLab"></span></label>
+    <div class="grid2"><label>خصم (ج)<input id="pos_disc" inputmode="decimal" placeholder="0"></label><label>طريقة الدفع<select id="pos_method"><option value="cash">كاش</option><option value="card">فيزا</option><option value="credit">آجل (على الحساب)</option></select></label></div>
+    <label>المدفوع (ج)<input id="pos_paid" inputmode="decimal"></label>
+    <label>ملاحظة<input id="pos_note"></label>
+    <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="pos_print" checked style="width:20px;height:20px"><span>اطبع إيصال 80مم بعد البيع</span></label>
+    <div class="acts"><button class="pri" data-act="pos-done">إتمام البيع</button><button class="ghost" data-act="pos-clear">فضّي السلة</button></div>
+  </div>
+</section>
+
+<!-- سجل النشاط -->
+<section class="panel" id="p-audit" hidden>
+  <h2>سجل النشاط</h2>
+  <div class="note">كل إضافة وتعديل وحذف بيتسجل باسم اللي عمله. بيحتفظ بآخر 1500 عملية.</div>
+  <div class="bar" id="auChips" style="margin-top:8px"></div>
+  <div id="auList" style="margin-top:8px"></div>
+</section>
+
+<!-- السيارات -->
+<section class="panel" id="p-veh" hidden>
+  <h2>السيارات والبنزينة</h2>
+  <div class="bar" id="vehChips" style="margin-top:8px"></div>
+  <div class="bar" id="veh_monthBar" style="margin-top:8px"><label style="display:flex;gap:8px;align-items:center">الشهر<input type="month" id="veh_month" style="width:auto"></label></div>
+  <form class="sheet" id="vehForm" hidden style="margin-top:8px"><h3>بيانات السيارة</h3>
+    <div class="grid2"><label>رقم العربية<input id="vf_plate" required placeholder="أ ب ج 1234"></label><label>النوع<select id="vf_kind"></select></label></div>
+    <div class="grid2"><label>الموديل<input id="vf_model" placeholder="مثال: هيونداي 2018"></label><label>المندوب<select id="vf_rep"></select></label></div>
+    <div class="grid2"><label>اسم السواق (لو غير المندوب)<input id="vf_driver"></label><label>تليفون السواق<input id="vf_dphone" inputmode="tel"></label></div>
+    <div class="grid2"><label>انتهاء ترخيص العربية<input type="date" id="vf_lic"></label><label>انتهاء التأمين<input type="date" id="vf_ins"></label></div>
+    <div class="grid2"><label>انتهاء رخصة السواق<input type="date" id="vf_drv"></label><label>ملاحظات<input id="vf_note"></label></div>
+    <div class="bar"><button class="pri" type="submit">حفظ</button><button type="button" data-act="veh-form-x">إلغاء</button></div></form>
+  <form class="sheet" id="cashForm" hidden style="margin-top:8px"><h3>حركة عهدة مندوب</h3>
+    <div class="grid2"><label>المندوب<select id="cf_rep"></select></label><label>النوع<select id="cf_type"><option value="give">تسليم عهدة</option><option value="spend">صرف (بنزين/زيت...)</option><option value="return">رد للمحل</option></select></label></div>
+    <div class="grid2"><label>التاريخ<input type="date" id="cf_date"></label><label>المبلغ (ج)<input id="cf_amount" inputmode="decimal"></label></div>
+    <div class="grid2"><label>بند الصرف<select id="cf_cat"></select></label><label>السيارة<select id="cf_veh"></select></label></div>
+    <label>ملاحظة<input id="cf_note"></label>
+    <div class="bar"><button class="pri" type="submit">حفظ</button><button type="button" data-act="veh-form-x">إلغاء</button></div></form>
+  <form class="sheet" id="stForm" hidden style="margin-top:8px"><h3>بنزينة جديدة</h3>
+    <div class="grid2"><label>اسم البنزينة<input id="sf_name" required></label><label>التليفون<input id="sf_phone" inputmode="tel"></label></div>
+    <div class="bar"><button class="pri" type="submit">حفظ</button><button type="button" data-act="veh-form-x">إلغاء</button></div></form>
+  <form class="sheet" id="flForm" hidden style="margin-top:8px"><h3>تعبئة أو خدمة من البنزينة</h3>
+    <div class="grid2"><label>البنزينة<select id="ff_st"></select></label><label>السيارة والسواق<select id="ff_veh"></select></label></div>
+    <div class="grid2"><label>التاريخ<input type="date" id="ff_date"></label><label>النوع<select id="ff_kind"></select></label></div>
+    <div class="grid2"><label>اللترات<input id="ff_liters" inputmode="decimal"></label><label>المبلغ (ج)<input id="ff_amount" inputmode="decimal"></label></div>
+    <div class="grid2"><label>عداد الكيلومترات (اختياري)<input id="ff_odo" inputmode="numeric"></label><label>ملاحظة<input id="ff_note"></label></div>
+    <div class="bar"><button class="pri" type="submit">حفظ</button><button type="button" data-act="veh-form-x">إلغاء</button></div></form>
+  <form class="sheet" id="spForm" hidden style="margin-top:8px"><h3>دفعة للبنزينة</h3>
+    <div class="grid2"><label>البنزينة<select id="pf_st"></select></label><label>التاريخ<input type="date" id="pf_date"></label></div>
+    <div class="grid2"><label>المبلغ (ج)<input id="pf_amount" inputmode="decimal"></label><label>ملاحظة<input id="pf_note"></label></div>
+    <div class="bar"><button class="pri" type="submit">حفظ</button><button type="button" data-act="veh-form-x">إلغاء</button></div></form>
+  <div id="vehBody" style="margin-top:10px"></div>
+</section>
+
 <!-- سلة المحذوفات -->
 <section class="panel" id="p-trash" hidden>
   <h2>سلة المحذوفات</h2>
@@ -634,17 +698,6 @@ button.sm,.btn.sm{padding:5px 10px;font-size:13px}
   <div id="trList" style="margin-top:8px"></div>
 </section>
 
-<section class="panel" id="p-tools" hidden>
-  <h2>الخزنة</h2>
-  <form class="sheet" id="x_cashForm" style="margin-bottom:10px"><div class="grid2"><label>النوع<select id="x_type"><option value="in">إيداع / رصيد أول المدة</option><option value="out">سحب</option></select></label><label>المبلغ (ج)<input id="x_amount" inputmode="decimal"></label><label>التاريخ<input type="date" id="x_date"></label><label>السبب<input id="x_note"></label></div><div class="bar"><button class="pri" type="submit">سجل</button></div></form>
-  <div class="note">الخزنة = مدفوعات الطلبات + الإيداع − المصاريف والمشتريات ودفعات الموردين والمرتبات والسلف. تحصيل الطلب بيتحسب بتاريخ الطلب.</div>
-  <div id="x_cash" class="list" style="margin-top:8px"></div><div id="x_manual" class="list" style="margin-top:8px"></div>
-  <h2 style="margin-top:18px">الشيكات وإيصالات الأمانة</h2>
-  <form class="sheet" id="x_chqForm" style="margin-bottom:10px"><div class="grid2"><label>ليك ولا عليك<select id="x_cdir"><option value="in">ليك</option><option value="out">عليك</option></select></label><label>النوع<select id="x_ckind"><option>شيك</option><option>إيصال أمانة</option></select></label><label>الاسم<input id="x_cname"></label><label>المبلغ (ج)<input id="x_camount" inputmode="decimal"></label><label>ميعاد الاستحقاق<input type="date" id="x_cdue"></label></div><div class="bar"><button class="pri" type="submit">إضافة</button></div></form>
-  <div class="note">«اتصرف» بيسجله في الخزنة بس. لو تبع طلب عميل، ماتزودش «المدفوع» في الطلب عشان مايتحسبش مرتين.</div>
-  <div id="x_chqs" class="list" style="margin-top:8px"></div>
-  <h2 style="margin-top:18px">النسخ التلقائية على الجهاز</h2><div class="note">نسخة كل يوم (آخر 14). بتحميك من الغلط مش من ضياع الجهاز، فخد ملف نسخة من الإعدادات كل أسبوع.</div><div id="x_snaps" class="list" style="margin-top:8px"></div>
-</section>
 <!-- المزيد -->
 <section class="panel" id="p-more" hidden>
   <h2>المزيد</h2>
@@ -652,6 +705,10 @@ button.sm,.btn.sm{padding:5px 10px;font-size:13px}
   <div class="sheet" id="roleBox" hidden style="margin-top:8px"><h3>الدخول كمدير</h3>
     <label>الرقم السري<input id="role_pin" type="password" inputmode="numeric" autocomplete="off"></label>
     <div class="bar"><button class="pri" data-act="role-mgr-do">دخول</button><button data-act="role-mgr-x">إلغاء</button></div></div>
+  <div class="sheet" id="userBox" hidden style="margin-top:8px"><h3>تبديل المستخدم</h3>
+    <label>المستخدم<select id="ub_user"></select></label>
+    <label>الرقم السري<input id="ub_pin" type="password" inputmode="numeric" autocomplete="off"></label>
+    <div class="bar"><button class="pri" data-act="user-do">دخول</button><button data-act="user-x">إلغاء</button></div></div>
 </section>
 
 <!-- الإعدادات -->
@@ -675,6 +732,9 @@ button.sm,.btn.sm{padding:5px 10px;font-size:13px}
       <label>تليفون المتجر<input id="s_phone"></label>
     </div>
     <label>سطر في آخر الفاتورة<input id="s_inv" placeholder="الاستبدال خلال 14 يوم بالفاتورة"></label>
+    <label>لوجو المتجر (بيظهر فوق الفواتير)<input id="s_logo" type="file" accept="image/*"></label>
+    <div class="acts"><img id="s_logoPrev" alt="" style="max-height:48px;max-width:120px;display:none"><button type="button" class="sm ghost danger" data-act="logo-del">شيل اللوجو</button></div>
+    <label>شكل الفاتورة<select id="s_invfmt"><option value="a4">ورقة A4</option><option value="thermal">إيصال حراري 80مم</option></select></label>
     <h3>النسخ الاحتياطي</h3>
     <label>ذكّرني بنسخة احتياطية كل (يوم). 0 = بدون تذكير<input id="s_bdays" inputmode="numeric"></label>
     <div class="bar"><button class="pri" type="submit">حفظ</button></div>
@@ -695,6 +755,13 @@ button.sm,.btn.sm{padding:5px 10px;font-size:13px}
     <div class="bar"><button data-act="role-cash">حوّل الجهاز ده لوضع كاشير</button></div>
     <label><span><input type="checkbox" id="autoBk" style="width:auto"> نسخة احتياطية تلقائية لما تفتح البرنامج وتكون المدة فاتت</span></label>
   </div>
+  <div class="sheet" id="usersBox" style="margin-top:12px"><h3>المستخدمين والصلاحيات</h3>
+    <div class="note">ضيف موظفين برقم سري ودور لكل واحد: مدير (كل حاجة)، كاشير (بيع وعملاء بس)، أمين مخزن (المخزون بدون المرتبات والمالية). كل عملية بتتسجل باسم اللي عملها في «سجل النشاط». للتبديل: المزيد ← تبديل المستخدم.</div>
+    <div id="userList"></div>
+    <div class="grid2"><label>الاسم<input id="uf_name"></label><label>الدور<select id="uf_role"><option value="cash">كاشير</option><option value="store">أمين مخزن</option><option value="mgr">مدير</option></select></label></div>
+    <label>الرقم السري (4 لـ 8 أرقام)<input id="uf_pin" type="password" inputmode="numeric" autocomplete="off"></label>
+    <div class="bar"><button data-act="user-add">إضافة مستخدم</button></div>
+  </div>
   <button id="autoBkBtn" data-act="backup" hidden></button>
   <div class="sheet" id="syncBox" style="margin-top:12px">
     <h3>المزامنة بين الأجهزة</h3>
@@ -706,24 +773,6 @@ button.sm,.btn.sm{padding:5px 10px;font-size:13px}
         <label>الإيميل<input id="sy_mail" class="ltr" type="email" autocomplete="off"></label>
         <label>الباسورد<input id="sy_pass" class="ltr" type="password" autocomplete="off"></label>
       </div>
-      <details><summary>طريقة الإعداد (مرة واحدة بس)</summary>
-        <ol class="note" style="margin:8px 0;padding-inline-start:20px;display:grid;gap:4px">
-          <li>افتح console.firebase.google.com وسجل بحساب جوجل، واعمل مشروع جديد (Add project). عطّل Analytics.</li>
-          <li>من القايمة: Build ← Firestore Database ← Create database. اختار Production mode وأقرب منطقة.</li>
-          <li>Build ← Authentication ← Get started ← Sign-in method ← Email/Password ← فعّلها. بعدين Users ← Add user واكتب إيميل وباسورد من اختيارك.</li>
-          <li>رجع Firestore ← Rules، امسح اللي فيها والصق القواعد اللي تحت وادوس Publish.</li>
-          <li>الترس جنب Project Overview ← Project settings ← General. انسخ Project ID و Web API Key واكتبهم فوق مع الإيميل والباسورد.</li>
-          <li>كرر الخطوة دي في أي جهاز تاني بنفس البيانات بالظبط، وهتتزامن.</li>
-        </ol>
-        <textarea readonly class="ltr" rows="9" style="font-size:12px">rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /crmdocs/{doc} {
-      allow read, write: if request.auth != null;
-    }
-  }
-}</textarea>
-      </details>
     </div>
     <div class="bar"><button class="pri" data-act="sy-on">تشغيل المزامنة</button><button data-act="sy-now" hidden>زامن دلوقتي</button><button data-act="sy-full" hidden>مزامنة كاملة من الأول</button><button data-act="sy-off" hidden>إيقاف المزامنة</button></div>
     <div class="note">الجهاز بيرفع ويحمّل بيانات الشغل (عملاء وطلبات ومخزون ومرتبات...) من حساب Firebase بتاعك. القفل بالرقم السري والشكل واللغة بيفضلوا على كل جهاز لوحده. لو فيه تعديلين على نفس السجل من جهازين، آخر تعديل هو اللي بيفضل، فخلي ساعة الأجهزة مظبوطة. مسح البيانات والحذف بيتنقلوا لباقي الأجهزة. المزامنة بتشتغل لما النت يكون موجود، وبرضه التطبيق بيشتغل أوفلاين.</div>
@@ -759,13 +808,13 @@ service cloud.firestore {
 (function(){
 "use strict";
 const LANG=(()=>{try{return localStorage.getItem("crm_lang")==="en"?"en":"ar"}catch(e){return"ar"}})();
-const MGR_TABS=[["dash","الرئيسية"],["cust","العملاء"],["ord","الطلبات"],["inv","المخزون"],["more","المزيد"],["pay","المرتبات"],["fin","المالية"],["trash","السلة"],["camp","الحملات"],["follow","المتابعات"],["reps","المناديب"],["tick","الدعم"],["set","الإعدادات"]];
+const MGR_TABS=[["dash","الرئيسية"],["cust","العملاء"],["ord","الطلبات"],["inv","المخزون"],["more","المزيد"],["pay","المرتبات"],["fin","المالية"],["trash","السلة"],["veh","السيارات"],["audit","سجل النشاط"],["pos","بيع سريع"],["camp","الحملات"],["follow","المتابعات"],["reps","المناديب"],["tick","الدعم"],["set","الإعدادات"]];
 const NAV_ICONS={dash:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',cust:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.5 2.4 3.5 5.5"/>',ord:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',inv:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'};
 const REP_TABS=[["mine","زياراتي"]];
 let TABS=MGR_TABS;
 const DEFAULT_SETTINGS={storeName:"متجرنا",footer:"لإلغاء استلام الرسائل ارسل: ايقاف",backupDays:7,dailyLimit:50,delaySec:8,storeAddress:"",storePhone:"",invoiceFooter:"",lastBackupAt:0};
 const SEED_TPL=[["tpl_offer","عرض خاص","أهلاً {الاسم}، معاك {المتجر}.\nعندنا عرض على ألعاب الأطفال لفترة محدودة، خصم لحد 20% على تشكيلة مختارة.\nتحب نبعتلك الصور والأسعار؟"],["tpl_gift","هدايا المناسبات","أهلاً {الاسم}، {المتجر} هنا.\nمحتار في هدية لعيد ميلاد أو مولود جديد؟ جهزنا باقات هدايا جاهزة بتغليف مجاني.\nقولنا عمر الطفل ونرشحلك الأنسب."],["tpl_new","وصلنا جديد","أهلاً {الاسم}، وصلنا ألعاب جديدة في {المتجر}.\nلو حابب تشوف الموديلات الجديدة رد على الرسالة دي وهنبعتلك الصور."]];
-const S={customers:[],templates:[],camps:[],sent:[],follow:[],tickets:[],orders:[],reps:[],visits:[],codes:[],staff:[],staffmoves:[],payslips:[],products:[],whs:[],moves:[],suppliers:[],purchases:[],transfers:[],counts:[],spay:[],expenses:[],seasons:[],trash:[],settlements:[],me:null,settings:{...DEFAULT_SETTINGS}};
+const S={customers:[],templates:[],camps:[],sent:[],follow:[],tickets:[],orders:[],reps:[],visits:[],codes:[],staff:[],staffmoves:[],payslips:[],products:[],whs:[],moves:[],suppliers:[],purchases:[],transfers:[],counts:[],spay:[],expenses:[],seasons:[],trash:[],vehicles:[],stations:[],fuellogs:[],stpays:[],repcash:[],users:[],audit:[],closes:[],settlements:[],returns:[],opay:[],me:null,settings:{...DEFAULT_SETTINGS}};
 const UI={cool:0,limitOk:0,tab:"dash",seg:"",q:"",tk:"open",openCamp:null,editCust:null,editTpl:null,vf:"today",of:"due",sel:new Set(),campSel:null,editOrd:null,repMode:false,myId:null};
 let db=null, loaded={};
 const $=id=>document.getElementById(id);
@@ -802,17 +851,18 @@ const sentSet=()=>new Set(S.sent.map(s=>s.campId+"_"+s.custId));
 async function save(fn){
   if(!db){toast("الحفظ مش متاح دلوقتي");return false}
   try{await fn();return true}catch(e){
+    if(e&&e.closed){toast("شهر "+monthLabel(e.month)+" مقفول. افتح التقفيل من المالية لو محتاج تعدّل");return false}
     toast(e&&e.code==="invalid_argument"?"مش معاك صلاحية التعديل":"حصلت مشكلة في الحفظ، جرب تاني");return false}
 }
 const rawCol=n=>db.collection(n);
-let trashOff=0;
-const TKEY={customers:"customers",templates:"templates",camps:"camps",sent:"sent",follow:"follow",tickets:"tickets",orders:"orders",staff:"staff",staffmoves:"staffmoves",payslips:"payslips",products:"products",warehouses:"whs",moves:"moves",suppliers:"suppliers",purchases:"purchases",transfers:"transfers",counts:"counts",spay:"spay",expenses:"expenses",seasons:"seasons",settlements:"settlements",reps:"reps",codes:"codes"};
+let trashOff=0,sysOff=0;
+const TKEY={customers:"customers",templates:"templates",camps:"camps",sent:"sent",follow:"follow",tickets:"tickets",orders:"orders",staff:"staff",staffmoves:"staffmoves",payslips:"payslips",products:"products",warehouses:"whs",moves:"moves",suppliers:"suppliers",purchases:"purchases",transfers:"transfers",counts:"counts",spay:"spay",expenses:"expenses",seasons:"seasons",settlements:"settlements",reps:"reps",codes:"codes",vehicles:"vehicles",stations:"stations",fuellogs:"fuellogs",stpays:"stpays",repcash:"repcash",returns:"returns",opay:"opay",};
 function trashLabel(c,x){
   try{
     if(c==="orders")return "طلب "+custName(x.custId)+" · "+money(x.total)+" ج";
     if(c==="staffmoves")return (x.type||"حركة")+" "+money(x.amount)+" ج";
     if(c==="payslips")return "قسيمة مرتب "+(x.month||"");
-    if(c==="expenses")return (x.cat||"مصروف")+" "+money(x.amount)+" ج";
+    if(c==="vehicles")return x.plate||"";if(c==="stations")return x.name||"";if(c==="fuellogs")return (x.kind||"تعبئة")+" "+money(x.amount)+" ج";if(c==="stpays")return "دفعة بنزينة "+money(x.amount)+" ج";if(c==="repcash")return (x.type==="give"?"تسليم عهدة":x.type==="spend"?"صرف عهدة":"رد عهدة")+" "+money(x.amount)+" ج";if(c==="expenses")return (x.cat||"مصروف")+" "+money(x.amount)+" ج";
     if(c==="follow")return x.note||"متابعة";
     if(c.startsWith("visits/"))return "زيارة "+(x.date||"");
     return x.name||x.subject||x.note||x.body||"";
@@ -826,11 +876,23 @@ async function trashPut(n,id){
   try{await rawCol("trash").add({c:n,i:id,d:JSON.stringify(d),at:Date.now(),g:Math.floor(Date.now()/3000),label:String(trashLabel(n,x)).slice(0,80)})}catch(e){}
   const old=Date.now()-30*864e5;for(const t of S.trash.filter(t=>t.at<old))try{await rawCol("trash").doc(t.id).delete()}catch(e){}
 }
+const CLOSE_F={orders:"date",expenses:"date",payslips:"month",staffmoves:"month",fuellogs:"date",repcash:"date",stpays:"date",spay:"date",purchases:"date",returns:"date",opay:"date"};
+const findRec=(n,id)=>{const k=n.startsWith("visits/")?"visits":TKEY[n];return k&&S[k]?S[k].find(y=>y.id===id):undefined};
+function closeCheck(n,x,id){
+  if(sysOff||!S.closes.length)return;if(n==="orders"&&x&&id&&Object.keys(x).every(k=>k==="paid"||k==="pay"))return;const f=CLOSE_F[n];if(!f)return;const old=id?findRec(n,id):null;
+  const hit=[x&&x[f],old&&old[f]].filter(Boolean).map(v=>String(v).slice(0,7)).find(m=>S.closes.some(c=>c.month===m));
+  if(hit){const e=new Error("closed");e.closed=true;e.month=hit;throw e}
+}
 const col=n=>{
-  const c=rawCol(n);if(n==="trash")return c;
+  const c=rawCol(n);if(n==="trash"||n==="audit")return c;
   return{
-    add:(...a)=>c.add(...a),onSnapshot:(...a)=>c.onSnapshot(...a),where:(...a)=>c.where(...a),orderBy:(...a)=>c.orderBy(...a),limit:(...a)=>c.limit(...a),get:(...a)=>c.get(...a),
-    doc(id){const d=c.doc(id);return{id:d.id,set:(...a)=>d.set(...a),update:(...a)=>d.update(...a),get:(...a)=>d.get(...a),onSnapshot:(...a)=>d.onSnapshot(...a),delete:async()=>{await trashPut(n,d.id);return d.delete()}}}
+    add:async(x)=>{closeCheck(n,x);const r=await c.add(x);auditPut(n,"إضافة",x,r&&r.id);return r},
+    onSnapshot:(...a)=>c.onSnapshot(...a),where:(...a)=>c.where(...a),orderBy:(...a)=>c.orderBy(...a),limit:(...a)=>c.limit(...a),get:(...a)=>c.get(...a),
+    doc(id){const d=c.doc(id);return{id:d.id,
+      set:async(x,...r)=>{closeCheck(n,x,d.id);const old=findRec(n,d.id),res=await d.set(x,...r);if(n!=="counts")auditPut(n,old?"تعديل":"إضافة",x,d.id);return res},
+      update:async(x,...r)=>{closeCheck(n,x,d.id);const res=await d.update(x,...r);if(n!=="counts")auditPut(n,"تعديل",{...(findRec(n,d.id)||{}),...x},d.id);return res},
+      get:(...a)=>d.get(...a),onSnapshot:(...a)=>d.onSnapshot(...a),
+      delete:async()=>{const rec=findRec(n,d.id);closeCheck(n,null,d.id);await trashPut(n,d.id);const res=await d.delete();auditPut(n,"حذف",rec,d.id);return res}}}
   };
 };
 
@@ -838,14 +900,14 @@ const col=n=>{
 let raf=0;
 function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
 function draw(){
-  $("storeTitle").textContent=UI.repMode?"زياراتي":(S.settings.storeName||"متابعة العملاء")+(roleCash()?" · كاشير":"");
+  $("storeTitle").textContent=UI.repMode?"زياراتي":(S.settings.storeName||"متابعة العملاء")+((curUser()||roleCash())?" · "+whoName():"");
   const t=todayStr();
   const late=S.follow.filter(f=>!f.done&&f.due<=t).length;
   const openTk=S.tickets.filter(k=>k.status!=="done").length;
   const flagged=S.visits.filter(v=>vState(v)[1]==="bad").length;
-  if(roleCash()&&ROLE_HID.includes(UI.tab))UI.tab="dash";document.body.classList.toggle("cash",roleCash());UI.badge={follow:late,tick:openTk,reps:flagged,inv:lowCount()};drawNav();drawNavCfg();
+  if(roleCash()&&roleHid().includes(UI.tab))UI.tab="dash";document.body.classList.toggle("cash",roleId()==="cash");UI.badge={follow:late,tick:openTk,reps:flagged,inv:lowCount()};drawNav();drawNavCfg();
   document.querySelectorAll("section.panel").forEach(s=>s.hidden=s.id!=="p-"+UI.tab);
-  ({dash:drawDash,cust:drawCust,ord:drawOrd,camp:drawCamp,follow:drawFollow,reps:drawReps,inv:drawInv,pay:drawPay,more:drawMore,mine:drawMine,tick:drawTick,set:drawSet,fin:drawFin,trash:drawTrash,tools:drawTools})[UI.tab]();
+  ({dash:drawDash,cust:drawCust,ord:drawOrd,camp:drawCamp,follow:drawFollow,reps:drawReps,inv:drawInv,pay:drawPay,more:drawMore,mine:drawMine,tick:drawTick,set:drawSet,fin:drawFin,trash:drawTrash,veh:drawVeh,audit:drawAudit,pos:drawPos})[UI.tab]();
   tickStat();
 }
 
@@ -949,7 +1011,7 @@ async function makeVisit(repId,c,o){
 }
 /* ---------- الطلبات ---------- */
 const ordSt={new:"جديد",out:"جاري التوصيل",done:"اتسلم",cancel:"ملغي"};
-const ordRemain=o=>Math.max(0,(Number(o.total)||0)-(Number(o.paid)||0));
+const ordRemain=o=>Math.max(0,(Number(o.total)||0)-(Number(o.paid)||0)-retAmt(o));
 const ordNo=o=>"#"+String(o.id).slice(-5).toUpperCase();
 function parseItems(txt){return toLatin(txt).split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/[,،\t]/).map(x=>x.trim());return{name:p[0],qty:Number(p[1])||1,price:Number(String(p[2]||"").replace(/[^\d.]/g,""))||0}}).filter(i=>i.name)}
 const itemsTotal=items=>items.reduce((s,i)=>s+i.qty*i.price,0);
@@ -963,10 +1025,12 @@ function drawOrd(){
     return `<div class="card"><div class="row"><div><h3>${esc(custName(o.custId))} <span class="meta">${ordNo(o)}</span></h3>
       <div class="meta">${fmtDate(o.date)} · ${(o.items||[]).map(i=>esc(i.name)+(i.qty>1?" ×"+i.qty:"")).join("، ")}</div></div>
       <span class="pill ${o.status==="cancel"?"":rem?"warn":"ok"}">${o.status==="cancel"?"ملغي":rem?"متبقي "+money(rem)+" ج":"مدفوع"}</span></div>
-      <div class="meta">الإجمالي ${money(o.total)} ج · المدفوع ${money(o.paid)} ج${o.note?" · "+esc(o.note):""}</div>
+      <div class="meta">الإجمالي ${money(o.total)} ج · المدفوع ${money(o.paid)} ج${o.discount?" · خصم "+money(o.discount)+" ج":""}${retAmt(o)?" · مرتجع "+money(retAmt(o))+" ج":""}${o.note?" · "+esc(o.note):""}</div>
       <div class="acts"><select class="sm" style="width:auto" data-act="ord-status" data-id="${o.id}" aria-label="حالة الطلب">${Object.entries(ordSt).map(([v,l])=>`<option value="${v}" ${o.status===v?"selected":""}>${l}</option>`).join("")}</select>
       <button class="sm" data-act="print" data-what="invoice" data-id="${o.id}">فاتورة</button>
       ${o.status!=="cancel"?`<button class="sm" data-act="ord-rep" data-id="${o.id}">كلف مندوب</button>`:""}
+      ${o.status!=="cancel"&&rem>0?`<button class="sm" data-act="op-open" data-id="${o.id}">+ دفعة</button>`:""}
+      ${o.status==="done"?`<button class="sm" data-act="rt-open" data-id="${o.id}">مرتجع</button>`:""}
       ${c?.phone?`<a class="btn wa sm" target="_blank" rel="noopener" href="${waLink(c.phone,ordMsg(o))}" data-act="touch" data-id="${c.id}">ابعت للعميل</a>`:""}
       <button class="sm ghost" data-act="ord-edit" data-id="${o.id}">تعديل</button>
       <button class="sm ghost danger" data-act="ord-del" data-id="${o.id}">حذف</button></div></div>`}).join("")
@@ -994,22 +1058,23 @@ function drawRepReports(){
 }
 /* ---------- الطباعة والتحميل ---------- */
 let DL=null;
+const THERM_CSS='@page{size:80mm auto;margin:3mm}body{font-size:12px}h1{font-size:15px}table{font-size:11px}';
 const PRINT_CSS=`@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;color:#111;margin:0;padding:16px;font-size:13px;line-height:1.5}h1{font-size:20px;margin:0 0 2px}.sub{color:#555;margin-bottom:12px}table{width:100%;border-collapse:collapse;margin-bottom:10px}th,td{border:1px solid #888;padding:6px 7px;text-align:right;vertical-align:top}th{background:#eee}.box{height:28px;min-width:60px}.noprint{margin-bottom:12px}button{font:inherit;padding:8px 18px}.sig{display:flex;gap:40px;margin-top:40px}.sig div{flex:1;border-top:1px solid #000;padding-top:4px;text-align:center}@media print{.noprint{display:none}}`;
 function ptbl(head,rows){return `<table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>c==="__box__"?'<td><div class="box"></div></td>':`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`}
 function saveFile(name,data){
-  const type=name.endsWith(".json")?"application/json":name.endsWith(".csv")?"text/csv;charset=utf-8":"text/html;charset=utf-8";
+  const type=name.endsWith(".json")?"application/json":name.endsWith(".csv")?"text/csv;charset=utf-8":name.endsWith(".xlsx")?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"text/html;charset=utf-8";
   const url=URL.createObjectURL(new Blob([data],{type}));
   if(name.endsWith(".html")){const w=window.open(url,"_blank");if(w){toast("اتفتحت صفحة الطباعة");return Promise.resolve(true)}}
   const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),15000);toast("اتحمل الملف");return Promise.resolve(true);
 }
 function printDoc(title,body,fname,extra){
-  const html=`<!doctype html><html lang="${LANG}" dir="${LANG==='en'?'ltr':'rtl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${PRINT_CSS}${extra||""}</style></head><body><div class="noprint"><button onclick="window.print()">طباعة</button></div><h1>${esc(title)}</h1><div class="sub">${esc(S.settings.storeName||"")} · ${fmtDate(todayStr())}</div>${[S.settings.storeAddress,S.settings.storePhone].filter(Boolean).length?`<div class="sub">${esc([S.settings.storeAddress,S.settings.storePhone].filter(Boolean).join(" · "))}</div>`:""}${body}</body></html>`;
+  const html=`<!doctype html><html lang="${LANG}" dir="${LANG==='en'?'ltr':'rtl'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${PRINT_CSS}${extra||(lsGet("crm_invfmt")==="thermal"&&/^(invoice|pay|return)-/.test(fname)?THERM_CSS:"")}</style></head><body><div class="noprint"><button onclick="window.print()">طباعة</button></div>${S.settings.logo?`<img src="${S.settings.logo}" alt="" style="max-height:60px;max-width:160px;display:block;margin:0 auto 6px">`:""}<h1>${esc(title)}</h1><div class="sub">${esc(S.settings.storeName||"")} · ${fmtDate(todayStr())}</div>${[S.settings.storeAddress,S.settings.storePhone].filter(Boolean).length?`<div class="sub">${esc([S.settings.storeAddress,S.settings.storePhone].filter(Boolean).join(" · "))}</div>`:""}${body}</body></html>`;
   saveFile(fname+".html",LANG==="en"?trS(html):html);
 }
 function custFiltered(){
   const q=UI.q.trim().toLowerCase();
-  return S.customers.filter(c=>(!UI.seg||(c.tags||[]).includes(UI.seg))&&(!q||(c.name||"").toLowerCase().includes(q)||(c.phone||"").includes(q.replace(/\D/g,"")||"\u0000"))).sort((a,b)=>(a.name||"").localeCompare(b.name||"","ar"));
+  return S.customers.filter(c=>c.id!=="walkin"&&(!UI.seg||(c.tags||[]).includes(UI.seg))&&(!q||(c.name||"").toLowerCase().includes(q)||(c.phone||"").includes(q.replace(/\D/g,"")||"\u0000"))).sort((a,b)=>(a.name||"").localeCompare(b.name||"","ar"));
 }
 function visFiltered(){
   const t=todayStr(),f=UI.vf;
@@ -1034,7 +1099,7 @@ function doPrint(what,el){
     case"invoice":{const o=S.orders.find(x=>x.id===el.dataset.id);if(!o)break;const c=cust(o.custId);
       printDoc("فاتورة "+ordNo(o),`<p><b>العميل:</b> ${esc(custName(o.custId))}${c?.phone?" · "+esc(showPhone(c.phone)):""}${c?.address?"<br><b>العنوان:</b> "+esc(c.address):""}<br><b>التاريخ:</b> ${esc(fmtDate(o.date))}</p>`
         +ptbl(["#","المنتج","الكمية","السعر","الإجمالي"],(o.items||[]).map((i,n)=>[n+1,i.name,i.qty,i.price,i.qty*i.price]))
-        +`<p><b>الإجمالي:</b> ${esc(o.total)} ج · <b>المدفوع:</b> ${esc(o.paid||0)} ج · <b>المتبقي:</b> ${esc(ordRemain(o))} ج</p>${o.note?`<p>${esc(o.note)}</p>`:""}${S.settings.invoiceFooter?`<p>${esc(S.settings.invoiceFooter)}</p>`:""}<div class="sig"><div>توقيع المستلم</div><div>ختم المتجر</div></div>`,"invoice-"+ordNo(o).slice(1));break}
+        +`${o.discount?`<p><b>خصم:</b> ${esc(o.discount)} ج</p>`:""}${retAmt(o)?`<p><b>مرتجع:</b> ${esc(retAmt(o))} ج</p>`:""}<p><b>الإجمالي:</b> ${esc(o.total)} ج · <b>المدفوع:</b> ${esc(o.paid||0)} ج · <b>المتبقي:</b> ${esc(ordRemain(o))} ج</p>${o.note?`<p>${esc(o.note)}</p>`:""}${S.settings.invoiceFooter?`<p>${esc(S.settings.invoiceFooter)}</p>`:""}<div class="sig"><div>توقيع المستلم</div><div>ختم المتجر</div></div>`,"invoice-"+ordNo(o).slice(1));break}
     case"day":printDoc("تقرير المناديب - النهارده",ptbl(PERF_HEAD,perfRows(t,t)),"reps-day");break;
     case"perf":printDoc("أداء المناديب - الشهر ده",ptbl(PERF_HEAD,perfRows(t.slice(0,8)+"01",t.slice(0,8)+"31")),"reps-month");break;
   }
@@ -1080,7 +1145,7 @@ function drawBackupWarn(){
   $("backupWarn").innerHTML=days&&has&&(!last||old>=days)?`<div class="card" style="border-color:var(--danger)"><div class="row"><div><h3>خد نسخة احتياطية</h3><div class="meta">${last?"آخر نسخة من "+old+" يوم":"لسه ماخدتش نسخة احتياطية"}</div></div><button class="pri sm" data-act="backup">حمّل نسخة</button></div></div>`:"";
 }
 function drawDash(){
-  drawBackupWarn();drawDashLow();drawDashMore();drawDashSeason();
+  drawBackupWarn();drawDashLow();drawDashMore();drawDashSeason();drawDashVeh();drawDashExp();
   const t=todayStr(),m=new Date();m.setDate(1);m.setHours(0,0,0,0);
   const agreed=S.customers.filter(c=>c.consent==="agreed").length;
   const late=S.follow.filter(f=>!f.done&&f.due<=t).length;
@@ -1116,7 +1181,7 @@ function drawCust(){
     const [cl,cc]=consentLabel[c.consent]||consentLabel.none;
     const vs=custVisits(c.id),lc=lastContactOf(c);
     return `<div class="card"><div class="row"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-sel="${c.id}" aria-label="تحديد ${esc(c.name)}" style="width:20px;height:20px;margin-top:4px;flex:none" ${UI.sel.has(c.id)?"checked":""}><div><h3>${esc(c.name)}</h3>
-      <div class="meta"><span class="ltr" dir="ltr">${esc(showPhone(c.phone))}</span>${c.kid?" · "+esc(c.kid):""}${c.town?" · "+esc(c.town):""}${c.address?" · "+esc(c.address):""}${lc?" · آخر تواصل "+fmtTs(lc):""}${c.consentAt?" · الموافقة "+fmtTs(c.consentAt):""}</div></div></div>
+      <div class="meta"><span class="ltr" dir="ltr">${esc(showPhone(c.phone))}</span>${c.kid?" · "+esc(c.kid):""}${c.town?" · "+esc(c.town):""}${c.address?" · "+esc(c.address):""}${lc?" · آخر تواصل "+fmtTs(lc):""}${c.consentAt?" · الموافقة "+fmtTs(c.consentAt):""}${ptsPill(c)}</div></div></div>
       <span class="pill ${cc}">${cl}</span></div>
       ${vs.length?`<div class="meta">زيارات المناديب (${vs.length}): ${vs.slice(0,3).map(v=>esc(v.kind)+" "+fmtDate(v.date)+" · "+vState(v)[0]).join(" ، ")}</div>`:""}
       ${(c.tags||[]).length?`<div class="tags">${c.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join("")}</div>`:""}
@@ -1151,11 +1216,11 @@ function drawCamp(){
     <div class="msgbox">${esc(t.body)}</div></div>`).join(""):empty("مفيش قوالب","اعمل قالب رسالة تستخدمه في كل حملة.");
 }
 async function wipeAll(){
-  trashOff=1;try{await wipeAll0()}finally{trashOff=0}
+  trashOff=1;sysOff=1;try{await wipeAll0()}finally{trashOff=0;sysOff=0}
 }
 async function wipeAll0(){
   for(const v of S.visits.slice())await col("visits/"+v.repId+"/items").doc(v.id).delete();
-  for(const [c,arr] of [["customers",S.customers],["orders",S.orders],["camps",S.camps],["sent",S.sent],["codes",S.codes],["follow",S.follow],["tickets",S.tickets],["templates",S.templates],["reps",S.reps],["staff",S.staff],["staffmoves",S.staffmoves],["payslips",S.payslips],["products",S.products],["warehouses",S.whs],["moves",S.moves.filter(m=>!String(m.id).startsWith("tmp"))],["suppliers",S.suppliers],["purchases",S.purchases],["transfers",S.transfers],["counts",S.counts],["spay",S.spay],["expenses",S.expenses],["seasons",S.seasons],["settlements",S.settlements],["cheques",X.cheques],["cashm",X.cashm]])
+  for(const [c,arr] of [["customers",S.customers],["orders",S.orders],["camps",S.camps],["sent",S.sent],["codes",S.codes],["follow",S.follow],["tickets",S.tickets],["templates",S.templates],["reps",S.reps],["staff",S.staff],["staffmoves",S.staffmoves],["payslips",S.payslips],["products",S.products],["warehouses",S.whs],["moves",S.moves.filter(m=>!String(m.id).startsWith("tmp"))],["suppliers",S.suppliers],["purchases",S.purchases],["transfers",S.transfers],["counts",S.counts],["spay",S.spay],["expenses",S.expenses],["seasons",S.seasons],["vehicles",S.vehicles],["stations",S.stations],["fuellogs",S.fuellogs],["stpays",S.stpays],["repcash",S.repcash],["settlements",S.settlements],["returns",S.returns],["opay",S.opay]])
     for(const x of arr.slice())await col(c).doc(x.id).delete();
   await seedDefaults();
 }
@@ -1223,12 +1288,13 @@ function drawTick(){
   $("tkList").innerHTML=list.length?list.map(tkCard).join(""):empty("مفيش تذاكر","أي شكوى أو استفسار من عميل، سجله هنا وتابع حالته لحد ما يتحل.");
 }
 function drawSet(){
+  drawUsers();
   $("autoBk").checked=lsGet("crm_autobk")!=="0";
   const a=document.activeElement;
   if(a&&$("setForm").contains(a))return;
   const st=S.settings;
   $("s_store").value=st.storeName||"";$("s_footer").value=st.footer||"";$("s_limit").value=st.dailyLimit??50;$("s_delay").value=st.delaySec??8;
-  $("s_addr").value=st.storeAddress||"";$("s_phone").value=st.storePhone||"";$("s_inv").value=st.invoiceFooter||"";$("s_bdays").value=st.backupDays??7;
+  $("s_addr").value=st.storeAddress||"";$("s_invfmt").value=lsGet("crm_invfmt")||"a4";{const im=$("s_logoPrev");im.style.display=st.logo?"":"none";if(st.logo)im.src=st.logo}$("s_phone").value=st.storePhone||"";$("s_inv").value=st.invoiceFooter||"";$("s_bdays").value=st.backupDays??7;
 }
 
 /* ---------- نماذج ---------- */
@@ -1334,7 +1400,7 @@ document.addEventListener("click",async e=>{
     case"print":doPrint(el.dataset.what,el);break;
     case"copy-day":navigator.clipboard.writeText(dayText()).then(()=>toast("اتنسخ التقرير، الصقه في واتساب"),()=>toast("النسخ مش متاح، استخدم الطباعة"));break;
     case"restore":$("restoreFile").click();break;
-    case"backup":{const o={exportedAt:new Date().toISOString(),customers:S.customers,orders:S.orders,visits:S.visits,reps:S.reps,follow:S.follow,tickets:S.tickets,camps:S.camps,templates:S.templates,sent:S.sent,codes:S.codes,staff:S.staff,staffmoves:S.staffmoves,payslips:S.payslips,products:S.products,warehouses:S.whs,moves:S.moves.filter(m=>!String(m.id).startsWith("tmp")),suppliers:S.suppliers,purchases:S.purchases,transfers:S.transfers,counts:S.counts,spay:S.spay,expenses:S.expenses,seasons:S.seasons,trash:S.trash,settlements:S.settlements,cheques:X.cheques,cashm:X.cashm,settings:S.settings};
+    case"backup":{const o={exportedAt:new Date().toISOString(),customers:S.customers,orders:S.orders,visits:S.visits,reps:S.reps,follow:S.follow,tickets:S.tickets,camps:S.camps,templates:S.templates,sent:S.sent,codes:S.codes,staff:S.staff,staffmoves:S.staffmoves,payslips:S.payslips,products:S.products,warehouses:S.whs,moves:S.moves.filter(m=>!String(m.id).startsWith("tmp")),suppliers:S.suppliers,purchases:S.purchases,transfers:S.transfers,counts:S.counts,spay:S.spay,expenses:S.expenses,seasons:S.seasons,trash:S.trash,vehicles:S.vehicles,stations:S.stations,fuellogs:S.fuellogs,stpays:S.stpays,repcash:S.repcash,users:S.users,closes:S.closes,settlements:S.settlements,returns:S.returns,opay:S.opay,settings:S.settings};
       const okd=await saveFile("backup-"+todayStr()+".json",JSON.stringify(o,null,1));
       if(okd)save(()=>db.doc("settings/main").set({...S.settings,lastBackupAt:Date.now()}));break}
     case"csv-cust":{const rows=[["الاسم","الرقم","البلد","العنوان","التصنيفات","الموافقة","ملاحظات"],...S.customers.map(c=>[c.name,c.phone?"+"+c.phone:"",c.town||"",c.address||"",(c.tags||[]).join("، "),(consentLabel[c.consent]||consentLabel.none)[0],c.notes||""])];
@@ -1501,7 +1567,7 @@ function route(){const h=location.hash.slice(1);UI.tab=TABS.some(t=>t[0]===h)?h:
 window.addEventListener("hashchange",()=>{route();window.scrollTo(0,0)});
 
 /* ---------- سلة المحذوفات ---------- */
-const TLAB={customers:"عميل",orders:"طلب",products:"منتج",follow:"متابعة",tickets:"تذكرة",camps:"حملة",templates:"قالب",reps:"مندوب",staff:"موظف",staffmoves:"حركة مرتب",payslips:"قسيمة مرتب",expenses:"مصروف",seasons:"موسم",suppliers:"مورد",spay:"دفعة مورد",counts:"جرد",settlements:"تسوية مندوب",purchases:"فاتورة شراء",transfers:"تحويل",warehouses:"مخزن",visits:"زيارة"};
+const TLAB={returns:"مرتجع",opay:"دفعة عميل",vehicles:"سيارة",stations:"بنزينة",fuellogs:"تعبئة بنزين",stpays:"دفعة بنزينة",repcash:"حركة عهدة",customers:"عميل",orders:"طلب",products:"منتج",follow:"متابعة",tickets:"تذكرة",camps:"حملة",templates:"قالب",reps:"مندوب",staff:"موظف",staffmoves:"حركة مرتب",payslips:"قسيمة مرتب",expenses:"مصروف",seasons:"موسم",suppliers:"مورد",spay:"دفعة مورد",counts:"جرد",settlements:"تسوية مندوب",purchases:"فاتورة شراء",transfers:"تحويل",warehouses:"مخزن",visits:"زيارة"};
 const tType=t=>t.c.startsWith("visits/")?"visits":t.c;
 function trashRows(){
   const l=S.trash.filter(t=>t.c!=="codes");
@@ -1533,6 +1599,359 @@ document.addEventListener("click",async e=>{
   else if(a==="tr-empty"){if(!sure(el,"تفريغ السلة نهائيًا؟"))return;await save(async()=>{for(const t of S.trash.slice())await rawCol("trash").doc(t.id).delete()})}
 });
 
+/* ---------- السيارات والمرور وعهدة المناديب والبنزينة ---------- */
+const CASH_CATS=["بنزين","زيت","صيانة","غسيل","موقف وكارتة","أخرى"],FUEL_KINDS=["بنزين","سولار","زيت","خدمة أخرى"],VEH_KINDS=["سيارة","ربع نقل","موتوسيكل","فان"];
+const daysTo=d=>{if(!d)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(d+"T00:00:00")-t)/864e5)};
+function expInfo(d){const n=daysTo(d);if(n===null)return null;return{n,cls:n<0?"bad":n<=30?"warn":"ok",txt:n<0?"منتهي من "+(-n)+" يوم":n===0?"بينتهي النهارده":"فاضل "+n+" يوم"}}
+const VEH_DOCS=[["licExp","ترخيص العربية"],["insExp","التأمين"],["drvExp","رخصة السواق"]];
+const vehById=id=>S.vehicles.find(v=>v.id===id),stById=id=>S.stations.find(v=>v.id===id);
+const vehDriver=v=>v.driver||(S.reps.find(r=>r.id===v.repId)||{}).name||"";
+const vehLabel=v=>v?(v.plate+(vehDriver(v)?" · "+vehDriver(v):"")):"بدون سيارة";
+const repBal=id=>S.repcash.filter(x=>x.repId===id).reduce((s,x)=>s+(x.type==="give"?1:-1)*(Number(x.amount)||0),0);
+const stBal=id=>S.fuellogs.filter(x=>x.stationId===id).reduce((s,x)=>s+(Number(x.amount)||0),0)-S.stpays.filter(x=>x.stationId===id).reduce((s,x)=>s+(Number(x.amount)||0),0);
+const vehMonthCost=m=>S.fuellogs.filter(x=>(x.date||"").slice(0,7)===m).reduce((s,x)=>s+(Number(x.amount)||0),0)+S.repcash.filter(x=>x.type==="spend"&&(x.date||"").slice(0,7)===m).reduce((s,x)=>s+(Number(x.amount)||0),0);
+const VF=["vehForm","cashForm","stForm","flForm","spForm"];
+function fillSel(id,items,keep){const el=$(id),v=el.value;el.innerHTML=items.map(([val,txt])=>`<option value="${esc(val)}">${esc(txt)}</option>`).join("");if(items.some(i=>i[0]===v))el.value=v;else if(keep)el.value=keep}
+function openVF(name){UI.vform=name;render()}
+function drawVeh(){
+  const sub=UI.vsub||"tr";
+  $("vehChips").innerHTML=[["tr","المرور والسيارات"],["cash","عهدة المناديب"],["st","البنزينة"],["rp","تقرير التكلفة"]].map(([v,l])=>`<button class="sm ${sub===v?"on":""}" data-act="veh-sub" data-v="${v}">${l}</button>`).join("");
+  VF.forEach(f=>$(f).hidden=UI.vform!==f);
+  $("veh_monthBar").hidden=sub!=="rp";if(!$("veh_month").value)$("veh_month").value=curMonth();
+  const reps=S.reps.filter(r=>r.active!==false).map(r=>[r.id,r.name]),vehs=S.vehicles.filter(v=>v.active!==false).map(v=>[v.id,vehLabel(v)]),sts=S.stations.map(s=>[s.id,s.name]);
+  fillSel("vf_rep",[["","—"],...reps]);fillSel("cf_rep",reps,UI.cfRep);fillSel("cf_veh",[["","— بدون سيارة —"],...vehs]);
+  fillSel("ff_st",sts,UI.ffSt);fillSel("ff_veh",vehs);fillSel("pf_st",sts,UI.pfSt);
+  if(!$("vf_kind").options.length)$("vf_kind").innerHTML=VEH_KINDS.map(x=>`<option>${x}</option>`).join("");
+  if(!$("cf_cat").options.length)$("cf_cat").innerHTML=CASH_CATS.map(x=>`<option>${x}</option>`).join("");
+  if(!$("ff_kind").options.length)$("ff_kind").innerHTML=FUEL_KINDS.map(x=>`<option>${x}</option>`).join("");
+  ({tr:vehTr,cash:vehCash,st:vehSt,rp:vehRp})[sub]();
+}
+function vehTr(){
+  const l=S.vehicles.filter(v=>v.active!==false);
+  $("vehBody").innerHTML=`<div class="bar"><button class="pri sm" data-act="veh-new">+ سيارة</button></div>`+(l.length?l.map(v=>{
+    const ds=VEH_DOCS.map(([k,n])=>({k,n,i:expInfo(v[k]),d:v[k]})),soon=ds.filter(x=>x.i&&x.i.n<=30);
+    const rep=S.reps.find(r=>r.id===v.repId),phone=v.driverPhone||rep?.phone;
+    const msg=`تنبيه من ${S.settings.storeName||"المحل"}: ${soon.map(x=>x.n+" للعربية "+v.plate+" "+(x.i.n<0?"منتهي":"بينتهي")+" بتاريخ "+fmtDate(x.d)).join("، ")}. من فضلك جدّدهم في أقرب وقت.`;
+    return `<div class="card"><div class="row"><div><h3>${esc(v.plate)} <span class="meta">${esc(v.kind||"")}${v.model?" · "+esc(v.model):""}</span></h3><div class="meta">السواق: ${esc(vehDriver(v)||"—")}${rep?" · المندوب: "+esc(rep.name):""}</div></div>${soon.length?`<span class="pill ${soon.some(x=>x.i.n<0)?"bad":"warn"}">${soon.length} محتاج تجديد</span>`:`<span class="pill ok">سليمة</span>`}</div>
+    <div class="kv">${ds.map(x=>`<span>${x.n} ${x.i?`<b class="pill ${x.i.cls}">${fmtDate(x.d)} · ${x.i.txt}</b>`:`<b>مش مسجل</b>`}</span>`).join("")}</div>
+    ${v.note?`<div class="meta">${esc(v.note)}</div>`:""}
+    <div class="acts"><button class="sm" data-act="veh-edit" data-id="${v.id}">تعديل</button>${soon.length&&phone?`<a class="btn wa sm" target="_blank" rel="noopener" href="${waLink(phone,msg)}">تنبيه واتساب</a>`:""}<button class="sm ghost danger" data-act="veh-del" data-id="${v.id}">حذف</button></div></div>`}).join(""):empty("مفيش سيارات","ضيف سيارات المحل والمناديب وتواريخ الترخيص والتأمين ورخصة السواق، وهيظهرلك تنبيه قبل الانتهاء بـ30 يوم."));
+}
+function vehCash(){
+  const reps=S.reps.filter(r=>r.active!==false);
+  $("vehBody").innerHTML=reps.length?reps.map(r=>{
+    const l=S.repcash.filter(x=>x.repId===r.id).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0)),bal=repBal(r.id),sum=t=>l.filter(x=>x.type===t).reduce((s,x)=>s+(Number(x.amount)||0),0);
+    return `<div class="card"><div class="row"><h3>${esc(r.name)}</h3><span class="pill ${bal<0?"warn":"ok"}">${bal<0?"له عندنا "+money(-bal):"رصيد العهدة "+money(bal)} ج</span></div>
+    <div class="kv"><span>اتسلّم <b>${money(sum("give"))}</b></span><span>اتصرف <b>${money(sum("spend"))}</b></span><span>اترجّع <b>${money(sum("return"))}</b></span></div>
+    ${l.slice(0,4).map(x=>`<div class="meta">${fmtDate(x.date)} · ${x.type==="give"?"تسليم":x.type==="spend"?"صرف "+esc(x.cat||""):"رد للمحل"} ${money(x.amount)} ج${x.vehicleId?" · "+esc(vehLabel(vehById(x.vehicleId))):""}${x.note?" · "+esc(x.note):""} <button class="sm ghost danger" data-act="veh-cash-del" data-id="${x.id}">×</button></div>`).join("")}
+    <div class="acts"><button class="sm" data-act="veh-cash-open" data-rep="${r.id}" data-t="give">سلّم عهدة</button><button class="sm" data-act="veh-cash-open" data-rep="${r.id}" data-t="spend">سجّل صرف</button><button class="sm" data-act="veh-cash-open" data-rep="${r.id}" data-t="return">رد للمحل</button><button class="sm ghost" data-act="veh-cash-print" data-id="${r.id}">كشف</button></div></div>`}).join(""):empty("مفيش مناديب","ضيف مناديب الأول من تبويب المناديب.");
+}
+function stVehRows(st){
+  const m=curMonth(),by={};
+  for(const x of S.fuellogs.filter(x=>x.stationId===st.id)){const b=by[x.vehicleId]||(by[x.vehicleId]={t:0,mo:0,l:0});b.t+=Number(x.amount)||0;b.l+=Number(x.liters)||0;if((x.date||"").slice(0,7)===m)b.mo+=Number(x.amount)||0}
+  return Object.entries(by);
+}
+function vehSt(){
+  $("vehBody").innerHTML=`<div class="bar"><button class="pri sm" data-act="veh-st-new">+ بنزينة</button></div>`+(S.stations.length?S.stations.map(st=>{
+    const bal=stBal(st.id),rows=stVehRows(st),logs=S.fuellogs.filter(x=>x.stationId===st.id).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,4),pays=S.stpays.filter(x=>x.stationId===st.id).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,2);
+    return `<div class="card"><div class="row"><div><h3>${esc(st.name)}</h3><div class="meta">${esc(st.phone||"")}</div></div><span class="pill ${bal>0?"warn":"ok"}">${bal>0?"علينا "+money(bal):bal<0?"لنا "+money(-bal):"مسدد"} ج</span></div>
+    ${rows.length?`<div class="meta">حساب كل سيارة وسواق (الشهر ده / الإجمالي):</div><div class="kv">${rows.map(([vid,b])=>`<span>${esc(vehLabel(vehById(vid)))} <b>${money(b.mo)} / ${money(b.t)} ج · ${q$(b.l)} لتر</b></span>`).join("")}</div>`:`<div class="meta">لسه مفيش تعبئة مسجلة</div>`}
+    ${logs.map(x=>`<div class="meta">${fmtDate(x.date)} · ${esc(x.kind||"")} ${x.liters?q$(x.liters)+" لتر · ":""}${money(x.amount)} ج · ${esc(vehLabel(vehById(x.vehicleId)))} <button class="sm ghost danger" data-act="veh-fl-del" data-id="${x.id}">×</button></div>`).join("")}
+    ${pays.map(x=>`<div class="meta">${fmtDate(x.date)} · دفعنا ${money(x.amount)} ج <button class="sm ghost danger" data-act="veh-sp-del" data-id="${x.id}">×</button></div>`).join("")}
+    <div class="acts"><button class="sm" data-act="veh-fuel-open" data-id="${st.id}">+ تعبئة / خدمة</button><button class="sm" data-act="veh-pay-open" data-id="${st.id}">+ دفعة للبنزينة</button><button class="sm ghost" data-act="veh-st-print" data-id="${st.id}">كشف حساب</button><button class="sm ghost danger" data-act="veh-st-del" data-id="${st.id}">حذف</button></div></div>`}).join(""):empty("مفيش بنزينات","ضيف البنزينة اللي بتتعامل معاها وسجّل تعبئة كل عربية، وهيتحسب حساب كل سيارة وسواق وكام علينا.")) ;
+}
+function vehRpData(m){
+  const rows=S.vehicles.map(v=>{
+    const fl=S.fuellogs.filter(x=>x.vehicleId===v.id&&(x.date||"").slice(0,7)===m),cs=S.repcash.filter(x=>x.type==="spend"&&x.vehicleId===v.id&&(x.date||"").slice(0,7)===m);
+    const fuel=fl.reduce((s,x)=>s+(Number(x.amount)||0),0),liters=fl.reduce((s,x)=>s+(Number(x.liters)||0),0),cash=cs.reduce((s,x)=>s+(Number(x.amount)||0),0),od=fl.map(x=>Number(x.odo)).filter(x=>x>0),km=od.length>1?Math.max(...od)-Math.min(...od):0;
+    return{v,fuel,liters,cash,km,total:fuel+cash}}).filter(r=>r.total>0||r.km>0);
+  const other=S.repcash.filter(x=>x.type==="spend"&&!x.vehicleId&&(x.date||"").slice(0,7)===m).reduce((s,x)=>s+(Number(x.amount)||0),0);
+  return{rows,other,total:rows.reduce((s,r)=>s+r.total,0)+other};
+}
+function vehRp(){
+  const m=$("veh_month").value||curMonth(),d=vehRpData(m);
+  $("vehBody").innerHTML=d.rows.length||d.other?`<div class="stats"><div class="stat"><b>${money(d.total)}</b><span>إجمالي تكلفة السيارات (ج)</span></div></div>`+d.rows.map(r=>`<div class="card"><div class="row"><h3>${esc(vehLabel(r.v))}</h3><span class="pill warn">${money(r.total)} ج</span></div><div class="kv"><span>من البنزينة <b>${money(r.fuel)}</b></span><span>من عهدة المندوب <b>${money(r.cash)}</b></span>${r.liters?`<span>لترات <b>${q$(r.liters)}</b></span>`:""}${r.km?`<span>كيلومترات <b>${q$(r.km)}</b></span><span>تكلفة الكيلو <b>${money(r.total/r.km)}</b> ج</span>`:""}</div></div>`).join("")+(d.other?`<div class="card"><div class="row"><h3>مصروفات عهدة من غير سيارة</h3><b>${money(d.other)} ج</b></div></div>`:"")+`<div class="acts"><button class="sm" data-act="veh-rp-print">طباعة</button></div>`:empty("مفيش تكاليف سيارات في الشهر ده","سجّل تعبئة البنزينة وصرف العهدة وهتظهر هنا لكل سيارة. اكتب عداد الكيلومترات في التعبئة عشان يتحسب تكلفة الكيلو.");
+}
+function drawDashVeh(){
+  const l=S.vehicles.filter(v=>v.active!==false).flatMap(v=>VEH_DOCS.map(([k,n])=>({v,n,i:expInfo(v[k])})).filter(x=>x.i&&x.i.n<=30)).sort((a,b)=>a.i.n-b.i.n);
+  $("dashVeh").innerHTML=l.length?`<h2>تجديدات مرور السيارات</h2>`+l.slice(0,6).map(x=>`<div class="card"><div class="row"><div><h3>${esc(x.v.plate)} <span class="meta">${x.n}</span></h3><div class="meta">${esc(vehDriver(x.v)||"")}</div></div><span class="pill ${x.i.cls}">${x.i.txt}</span></div></div>`).join(""):"";
+}
+function vehOpen(f,fn){UI.vform=f;if(fn)fn();render();setTimeout(()=>{try{$(f).scrollIntoView({block:"center"})}catch(e){}},50)}
+function stmtPrint(title,body,name){printDoc(title,body,name)}
+$("vehForm").addEventListener("submit",async e=>{e.preventDefault();const plate=$("vf_plate").value.trim();if(!plate){toast("اكتب رقم العربية");return}
+  const d={plate,kind:$("vf_kind").value,model:$("vf_model").value.trim(),repId:$("vf_rep").value,driver:$("vf_driver").value.trim(),driverPhone:$("vf_dphone").value.trim().replace(/\D/g,""),licExp:$("vf_lic").value,insExp:$("vf_ins").value,drvExp:$("vf_drv").value,note:$("vf_note").value.trim(),active:true};
+  const id=UI.vehEdit;if(await save(()=>id?col("vehicles").doc(id).set({...(vehById(id)&&(({id:_,...r})=>r)(vehById(id))),...d}):col("vehicles").add({...d,createdAt:Date.now()}))){UI.vehEdit=null;UI.vform=null;e.target.reset();toast("اتحفظت السيارة");render()}});
+$("cashForm").addEventListener("submit",async e=>{e.preventDefault();const amount=num($("cf_amount").value);if(amount<=0||!$("cf_rep").value){toast("اختار المندوب واكتب المبلغ");return}
+  if(await save(()=>col("repcash").add({repId:$("cf_rep").value,type:$("cf_type").value,date:$("cf_date").value||todayStr(),amount,cat:$("cf_type").value==="spend"?$("cf_cat").value:"",vehicleId:$("cf_veh").value,note:$("cf_note").value.trim(),createdAt:Date.now()}))){$("cf_amount").value="";$("cf_note").value="";UI.vform=null;toast("اتسجل");render()}});
+$("stForm").addEventListener("submit",async e=>{e.preventDefault();if(await save(()=>col("stations").add({name:$("sf_name").value.trim(),phone:$("sf_phone").value.trim(),createdAt:Date.now()}))){e.target.reset();UI.vform=null;toast("اتضافت البنزينة");render()}});
+$("flForm").addEventListener("submit",async e=>{e.preventDefault();const amount=num($("ff_amount").value);if(amount<=0||!$("ff_st").value||!$("ff_veh").value){toast("اختار البنزينة والسيارة واكتب المبلغ");return}
+  if(await save(()=>col("fuellogs").add({stationId:$("ff_st").value,vehicleId:$("ff_veh").value,date:$("ff_date").value||todayStr(),kind:$("ff_kind").value,liters:num($("ff_liters").value),amount,odo:num($("ff_odo").value),note:$("ff_note").value.trim(),createdAt:Date.now()}))){["ff_liters","ff_amount","ff_odo","ff_note"].forEach(i=>$(i).value="");UI.vform=null;toast("اتسجلت التعبئة");render()}});
+$("spForm").addEventListener("submit",async e=>{e.preventDefault();const amount=num($("pf_amount").value);if(amount<=0||!$("pf_st").value){toast("اختار البنزينة واكتب المبلغ");return}
+  if(await save(()=>col("stpays").add({stationId:$("pf_st").value,date:$("pf_date").value||todayStr(),amount,note:$("pf_note").value.trim(),createdAt:Date.now()}))){$("pf_amount").value="";$("pf_note").value="";UI.vform=null;toast("اتسجلت الدفعة");render()}});
+$("veh_month").addEventListener("change",render);
+document.addEventListener("click",async e=>{
+  const el=e.target.closest("[data-act^='veh-']");if(!el)return;const a=el.dataset.act,id=el.dataset.id;
+  switch(a){
+    case"veh-sub":UI.vsub=el.dataset.v;UI.vform=null;render();break;
+    case"veh-form-x":UI.vform=null;UI.vehEdit=null;render();break;
+    case"veh-new":UI.vehEdit=null;$("vehForm").reset();vehOpen("vehForm");break;
+    case"veh-edit":{const v=vehById(id);if(!v)break;UI.vehEdit=id;vehOpen("vehForm",()=>{$("vf_plate").value=v.plate||"";$("vf_kind").value=v.kind||VEH_KINDS[0];$("vf_model").value=v.model||"";$("vf_driver").value=v.driver||"";$("vf_dphone").value=v.driverPhone||"";$("vf_lic").value=v.licExp||"";$("vf_ins").value=v.insExp||"";$("vf_drv").value=v.drvExp||"";$("vf_note").value=v.note||"";setTimeout(()=>{$("vf_rep").value=v.repId||""},0)});break}
+    case"veh-del":if(!sure(el,"تأكيد الحذف؟ (هيروح سلة المحذوفات)"))return;await save(()=>col("vehicles").doc(id).delete());break;
+    case"veh-cash-open":UI.cfRep=el.dataset.rep;vehOpen("cashForm",()=>{$("cf_date").value=todayStr();$("cf_type").value=el.dataset.t;setTimeout(()=>{$("cf_rep").value=el.dataset.rep},0)});break;
+    case"veh-cash-del":if(!sure(el,"حذف الحركة؟"))return;await save(()=>col("repcash").doc(id).delete());break;
+    case"veh-cash-print":{const r=S.reps.find(x=>x.id===id),l=S.repcash.filter(x=>x.repId===id).sort((a,b)=>(a.date||"").localeCompare(b.date||"")),bal=repBal(id);
+      stmtPrint("كشف عهدة "+(r?.name||""),ptbl(["التاريخ","النوع","البند","السيارة","المبلغ","ملاحظة"],l.map(x=>[fmtDate(x.date),x.type==="give"?"تسليم":x.type==="spend"?"صرف":"رد للمحل",x.cat||"",x.vehicleId?vehLabel(vehById(x.vehicleId)):"",money(x.amount),x.note||""]))+`<p>الرصيد: ${bal<0?"له عندنا "+money(-bal):money(bal)} ج</p>`,"repcash-"+(r?.name||id));break}
+    case"veh-st-new":vehOpen("stForm");break;
+    case"veh-fuel-open":UI.ffSt=id;vehOpen("flForm",()=>{$("ff_date").value=todayStr();setTimeout(()=>{$("ff_st").value=id},0)});break;
+    case"veh-pay-open":UI.pfSt=id;vehOpen("spForm",()=>{$("pf_date").value=todayStr();setTimeout(()=>{$("pf_st").value=id},0)});break;
+    case"veh-fl-del":if(!sure(el,"حذف التعبئة؟"))return;await save(()=>col("fuellogs").doc(id).delete());break;
+    case"veh-sp-del":if(!sure(el,"حذف الدفعة؟"))return;await save(()=>col("stpays").doc(id).delete());break;
+    case"veh-st-del":if(!sure(el,"تأكيد حذف البنزينة؟"))return;await save(()=>col("stations").doc(id).delete());break;
+    case"veh-st-print":{const st=stById(id);if(!st)break;const lg=S.fuellogs.filter(x=>x.stationId===id).map(x=>({d:x.date,t:"تعبئة",x})).concat(S.stpays.filter(x=>x.stationId===id).map(x=>({d:x.date,t:"دفعة",x}))).sort((a,b)=>(a.d||"").localeCompare(b.d||""));
+      const per=stVehRows(st);
+      stmtPrint("كشف حساب "+st.name,`<h3>حساب كل سيارة وسواق</h3>`+ptbl(["السيارة / السواق","إجمالي المسحوب","لترات"],per.map(([vid,b])=>[vehLabel(vehById(vid)),money(b.t),q$(b.l)]))+`<h3>الحركة</h3>`+ptbl(["التاريخ","البيان","السيارة","المبلغ"],lg.map(r=>[fmtDate(r.d),r.t==="تعبئة"?(r.x.kind||"تعبئة"):"دفعة منا",r.t==="تعبئة"?vehLabel(vehById(r.x.vehicleId)):"",(r.t==="تعبئة"?"+":"-")+money(r.x.amount)]))+`<p>الرصيد الحالي: ${stBal(id)>0?"علينا "+money(stBal(id)):"لنا/مسدد "+money(-stBal(id))} ج</p>`,"station-"+st.name);break}
+    case"veh-rp-print":{const m=$("veh_month").value||curMonth(),d=vehRpData(m);stmtPrint("تكلفة السيارات - "+monthLabel(m),ptbl(["السيارة / السواق","من البنزينة","من العهدة","لترات","كم","تكلفة الكيلو","الإجمالي"],d.rows.map(r=>[vehLabel(r.v),money(r.fuel),money(r.cash),q$(r.liters),r.km?q$(r.km):"—",r.km?money(r.total/r.km):"—",money(r.total)]).concat(d.other?[["عهدة من غير سيارة","","","","","",money(d.other)]]:[]))+`<p>الإجمالي: ${money(d.total)} ج</p>`,"vehicles-"+m);break}
+  }
+});
+
+/* ---------- المستخدمين وسجل النشاط وتقفيل الشهر ---------- */
+const AUDL={returns:"مرتجع",opay:"دفعة عميل",customers:"عميل",orders:"طلب",products:"منتج",expenses:"مصروف",staff:"موظف",staffmoves:"حركة مرتب",payslips:"قسيمة مرتب",reps:"مندوب",vehicles:"سيارة",stations:"بنزينة",fuellogs:"تعبئة بنزين",stpays:"دفعة بنزينة",repcash:"عهدة مندوب",spay:"دفعة مورد",purchases:"فاتورة شراء",suppliers:"مورد",counts:"جرد",settlements:"تسوية مندوب",tickets:"تذكرة",follow:"متابعة",transfers:"تحويل",warehouses:"مخزن",users:"مستخدم",closes:"تقفيل شهر",returns:"مرتجع",opay:"دفعة عميل"};
+async function auditPut(n,act,x,id){
+  if(sysOff||!AUDL[n])return;
+  try{await rawCol("audit").add({at:Date.now(),who:whoName(),c:n,act,label:String(trashLabel(n,x||{})||"").slice(0,80),ref:id||""});
+    if(S.audit.length>1500){for(const t of S.audit.slice().sort((a,b)=>a.at-b.at).slice(0,100))await rawCol("audit").doc(t.id).delete()}}catch(e){}
+}
+function drawAudit(){
+  const f=UI.auf||"all",who=[...new Set(S.audit.map(a=>a.who))],l=S.audit.filter(a=>f==="all"||a.who===f).sort((a,b)=>b.at-a.at).slice(0,200);
+  $("auChips").innerHTML=[["all","الكل"],...who.map(w=>[w,w])].map(([v,x])=>`<button class="sm ${f===v?"on":""}" data-act="au-f" data-v="${esc(v)}">${esc(x)}</button>`).join("");
+  $("auList").innerHTML=l.length?l.map(a=>`<div class="card"><div class="row"><div><h3>${esc(a.act)} ${esc(AUDL[a.c]||a.c)} <span class="meta">${esc(a.label||"")}</span></h3><div class="meta">${fmtTs(a.at)} · ${esc(a.who)}</div></div><span class="pill ${a.act==="حذف"?"bad":a.act==="تعديل"?"warn":"ok"}">${esc(a.act)}</span></div></div>`).join(""):empty("مفيش نشاط مسجل لسه","كل إضافة وتعديل وحذف بيتسجل هنا باسم اللي عمله.");
+}
+function drawUsers(){
+  $("userList").innerHTML=S.users.length?S.users.map(u=>`<div class="meta">${esc(u.name)} · ${u.role==="cash"?"كاشير":u.role==="store"?"أمين مخزن":"مدير"} <button class="sm ghost danger" data-act="user-del" data-id="${u.id}">حذف</button></div>`).join(""):`<div class="meta">لسه ما فيش مستخدمين. الجهاز بيشتغل كمدير.</div>`;
+}
+let _ut=[];
+document.addEventListener("click",async e=>{
+  const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act,id=el.dataset.id;
+  switch(a){
+    case"au-f":UI.auf=el.dataset.v;render();break;
+    case"user-add":{if(!PIN){toast("فعّل القفل بالرقم السري الأول من الإعدادات");break}
+      const name=$("uf_name").value.trim(),pin=toLatin($("uf_pin").value).trim();if(!name||!/^\d{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري من 4 لـ 8 أرقام");break}
+      const salt=Math.random().toString(36).slice(2),hash=await pinHash(pin,salt);
+      if(await save(()=>col("users").add({name,role:$("uf_role").value,salt,hash,createdAt:Date.now()}))){$("uf_name").value="";$("uf_pin").value="";toast("اتضاف المستخدم")}break}
+    case"user-del":if(!sure(el,"حذف المستخدم؟"))return;await save(()=>col("users").doc(id).delete());break;
+    case"user-open":case"role-mgr":{$("ub_user").innerHTML=[...S.users.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`),`<option value="__owner">المدير (رقم قفل البرنامج)</option>`].join("");$("ub_user").value=a==="role-mgr"?"__owner":(S.users[0]?.id||"__owner");$("ub_pin").value="";show("userBox");$("ub_pin").focus();break}
+    case"user-x":show("userBox",false);break;
+    case"user-do":{
+      _ut=_ut.filter(t=>Date.now()-t<60000);if(_ut.length>=5){toast("محاولات كتير، استنى دقيقة");break}
+      const v=$("ub_user").value,pin=toLatin($("ub_pin").value).trim();let ok=false,role="",uid="";
+      if(v==="__owner"){if(!PIN)ok=true;else ok=(await pinHash(pin,PIN.salt))===PIN.hash}
+      else{const u=S.users.find(x=>x.id===v);if(u){ok=(await pinHash(pin,u.salt))===u.hash;role=u.role==="mgr"?"":u.role;uid=u.id}}
+      if(!ok){_ut.push(Date.now());toast("الرقم غلط");break}
+      lsSet("crm_role",role);lsSet("crm_user",uid);show("userBox",false);location.hash="dash";render();toast("أهلاً "+(uid?whoName():"المدير"));break}
+    case"fin-lock":{const m=el.dataset.m;if(!sure(el,"تقفيل "+monthLabel(m)+"؟ مش هتقدر تعدل أو تحذف طلبات ومصاريف ومرتبات الشهر ده"))return;await save(()=>col("closes").add({month:m,at:Date.now(),by:whoName()}));break}
+    case"fin-unlock":if(!sure(el,"فتح الشهر للتعديل؟"))return;await save(()=>col("closes").doc(id).delete());break;
+  }
+});
+function finLock(){
+  const out=[],t=new Date();for(let i=0;i<12;i++){const d=new Date(t.getFullYear(),t.getMonth()-i,1);out.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"))}
+  $("finBody").innerHTML=`<div class="note">بعد تقفيل الشهر محدش يقدر يضيف أو يعدّل أو يمسح طلبات أو مصاريف أو مرتبات أو تعبئة بنزين أو عهدة تخص الشهر ده. افتحه لو محتاج تصحح حاجة.</div>`+out.map(m=>{const c=S.closes.find(x=>x.month===m);return `<div class="card"><div class="row"><div><h3>${monthLabel(m)}</h3>${c?`<div class="meta">اتقفل ${fmtTs(c.at)} · ${esc(c.by||"")}</div>`:""}</div>${c?`<button class="sm" data-act="fin-unlock" data-id="${c.id}">فتح</button>`:`<button class="sm" data-act="fin-lock" data-m="${m}">تقفيل</button>`}</div></div>`}).join("");
+}
+/* ---------- المبيعات: بيع سريع، مرتجعات، دفعات، نقاط ---------- */
+const retOf=oid=>S.returns.filter(r=>r.orderId===oid);
+const retAmt=o=>retOf(o.id).reduce((s,r)=>s+(Number(r.amount)||0),0);
+const retQty=(oid,pid)=>S.returns.filter(r=>r.orderId===oid).reduce((s,r)=>s+(r.items||[]).filter(i=>i.productId===pid).reduce((a,i)=>a+(Number(i.qty)||0),0),0);
+const PT_RATE=20,TIER_GOLD=2000;
+function custSpent(cid){let t=0;for(const o of S.orders)if(o.custId===cid&&o.status==="done")t+=(Number(o.total)||0)-retAmt(o);return Math.max(0,t)}
+function custPts(cid){if(!cid||cid==="walkin")return 0;let u=0;for(const o of S.orders)if(o.custId===cid&&o.status!=="cancel")u+=Number(o.ptsUsed)||0;return Math.max(0,Math.floor(custSpent(cid)/PT_RATE)-u)}
+const custTier=cid=>custSpent(cid)>=TIER_GOLD?"ذهبي":"";
+const ptsPill=c=>{if(!c||c.id==="walkin")return"";const p=custPts(c.id),t=custTier(c.id);return(p||t)?` · <span class="pill ok">${t?t+" · ":""}${p} نقطة</span>`:""};
+const retMonthCost=m=>{let rev=0,cost=0;for(const r of S.returns){if((r.date||"").slice(0,7)!==m)continue;rev+=Number(r.amount)||0;for(const i of r.items||[])cost+=(Number(i.qty)||0)*(Number(i.cost)||0)}return{rev,cost}};
+const POS={cart:[],q:"",custKey:""};
+const payLab={cash:"كاش",card:"فيزا",credit:"آجل"};
+function posProds(){
+  const q=toLatin(POS.q).trim().toLowerCase();
+  return S.products.filter(p=>p.active!==false&&(!q||(p.name||"").toLowerCase().includes(q)||(p.sku||"").toLowerCase()===q||(p.sku||"").toLowerCase().includes(q)));
+}
+function posTotals(){
+  const sub=POS.cart.reduce((s,l)=>{const p=prodById(l.pid);return s+(p?effPrice(p)*l.qty:0)},0);
+  const disc=Math.min(sub,Math.max(0,num($("pos_disc").value)));
+  const cid=$("pos_cust").value,pts=cid&&$("pos_pts").checked?Math.min(custPts(cid),Math.floor(sub-disc)):0;
+  return{sub,disc,pts,total:Math.max(0,sub-disc-pts),cid};
+}
+function drawPos(){
+  const key=S.customers.length+"|"+S.customers.map(c=>c.name).join("").length;
+  if(POS.custKey!==key){const v=$("pos_cust").value;POS.custKey=key;
+    $("pos_cust").innerHTML=`<option value="">عميل نقدي (بدون حساب)</option>`+[...S.customers].filter(c=>c.id!=="walkin").sort((a,b)=>(a.name||"").localeCompare(b.name||"","ar")).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");$("pos_cust").value=v||""}
+  const l=posProds().slice(0,40);
+  $("posTiles").innerHTML=l.length?l.map(p=>{const a=availFor(p.id,"wh_main");return `<button class="card" style="text-align:right;width:100%" data-act="pos-add" data-id="${p.id}"><div class="row"><div><h3>${esc(p.name)}</h3><div class="meta">${esc(p.sku||"")} · المتاح ${q$(a)}</div></div><span class="pill ${onOffer(p)?"warn":"ok"}">${money(effPrice(p))} ج</span></div></button>`}).join(""):empty("مفيش منتج بالاسم ده","جرّب كلمة تانية أو الكود.");
+  drawPosCart();
+}
+function drawPosCart(){
+  $("posCart").innerHTML=POS.cart.length?POS.cart.map(l=>{const p=prodById(l.pid);if(!p)return"";const a=availFor(p.id,"wh_main");
+    return `<div class="card"><div class="row"><div><h3>${esc(p.name)}</h3><div class="meta">${money(effPrice(p))} ج × ${l.qty} = ${money(effPrice(p)*l.qty)} ج${a<l.qty?` · <b style="color:var(--danger)">المتاح ${q$(Math.max(0,a))} بس</b>`:""}</div></div>
+    <div class="acts"><button class="sm" data-act="pos-q" data-id="${p.id}" data-d="-1" aria-label="أقل">−</button><b>${l.qty}</b><button class="sm" data-act="pos-q" data-id="${p.id}" data-d="1" aria-label="أكتر">+</button><button class="sm ghost danger" data-act="pos-rm" data-id="${p.id}">شيل</button></div></div></div>`}).join(""):empty("السلة فاضية","اضغط على منتج أو اكتب الكود واضغط Enter.");
+  const t=posTotals(),cid=t.cid,mx=cid?custPts(cid):0;
+  $("posPtsRow").hidden=!(cid&&mx>0);$("posPtsLab").textContent=`استخدم نقاط الولاء (معاه ${mx} نقطة = ${mx} ج خصم)`;
+  $("posSum").innerHTML=`<div class="stats"><div class="stat"><b>${money(t.sub)}</b><span>المجموع</span></div>${t.disc?`<div class="stat"><b>${money(t.disc)}</b><span>خصم</span></div>`:""}${t.pts?`<div class="stat"><b>${money(t.pts)}</b><span>خصم نقاط</span></div>`:""}<div class="stat"><b>${money(t.total)}</b><span>الإجمالي (ج)</span></div></div>`;
+  const m=$("pos_method").value;if(m!=="credit"&&document.activeElement!==$("pos_paid")&&!$("pos_paid").dataset.touched)$("pos_paid").value=t.total||"";
+}
+function posAdd(pid){const l=POS.cart.find(x=>x.pid===pid);if(l)l.qty++;else POS.cart.push({pid,qty:1});$("pos_paid").dataset.touched="";drawPosCart()}
+$("pos_q").addEventListener("input",()=>{POS.q=$("pos_q").value;drawPos()});
+$("pos_q").addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();const q=toLatin($("pos_q").value).trim().toLowerCase();if(!q)return;
+  const ex=S.products.find(p=>p.active!==false&&(p.sku||"").toLowerCase()===q);const l=ex?[ex]:posProds();
+  if(l.length===1){posAdd(l[0].id);$("pos_q").value="";POS.q="";drawPos()}else toast(l.length?"أكتر من منتج، اختار من القايمة":"مفيش منتج بالكود ده")});
+for(const id of["pos_disc","pos_cust","pos_pts","pos_method"])$(id).addEventListener("input",()=>{$("pos_paid").dataset.touched="";drawPosCart()});
+$("pos_paid").addEventListener("input",()=>{$("pos_paid").dataset.touched="1"});
+$("pos_scan")?.addEventListener("click",()=>{const b=document.querySelector('[data-act="scan"],#scanBtn');if(b)b.click();else toast("اكتب الكود أو استخدم قارئ الباركود")});
+async function posCheckout(){
+  if(!POS.cart.length){toast("السلة فاضية");return}
+  const t=posTotals(),method=$("pos_method").value;let paid=method==="credit"?num($("pos_paid").value):(($("pos_paid").dataset.touched?num($("pos_paid").value):t.total));
+  paid=Math.min(paid,t.total);if(method==="credit"&&!t.cid){toast("البيع الآجل لازم تختار عميل");return}
+  const items=POS.cart.map(l=>{const p=prodById(l.pid);return{productId:p.id,name:p.name,qty:l.qty,price:effPrice(p),cost:Number(p.cost)||0}});
+  const short=items.filter(i=>availFor(i.productId,"wh_main")<i.qty).map(i=>i.name);
+  let cid=t.cid;
+  if(!cid){cid="walkin";if(!S.customers.some(c=>c.id==="walkin")){const ok=await save(()=>col("customers").doc("walkin").set({name:"عميل نقدي",phone:"",consent:"none",system:true,createdAt:Date.now()}));if(!ok)return}}
+  const data={custId:cid,date:todayStr(),status:"done",items,total:t.total,paid,whId:"wh_main",note:$("pos_note").value.trim(),pay:method,discount:t.disc+t.pts,ptsUsed:t.pts,pos:true,by:whoName(),createdAt:Date.now()};
+  let oid;const ok=await save(async()=>{const r=await col("orders").add(data);oid=r.id});if(!ok)return;
+  await applyOrderStock(oid,data);
+  const rec={...data,id:oid};POS.cart=[];$("pos_disc").value="";$("pos_note").value="";$("pos_pts").checked=false;$("pos_paid").dataset.touched="";
+  drawPos();toast(short.length?"تم البيع. الكمية ناقصة من: "+short.join("، "):"تم البيع");
+  if($("pos_print").checked)posReceipt(rec);
+}
+function posReceipt(o){
+  const rows=(o.items||[]).map(i=>`<tr><td>${esc(i.name)}</td><td>${i.qty}×${money(i.price)}</td><td>${money(i.qty*i.price)}</td></tr>`).join("");
+  printDoc("إيصال "+ordNo(o),`<table class="rc"><tbody>${rows}</tbody></table><hr>${o.discount?`<p>خصم: ${money(o.discount)} ج</p>`:""}<p><b>الإجمالي: ${money(o.total)} ج</b></p><p>المدفوع (${payLab[o.pay]||""}): ${money(o.paid)} ج${ordRemain(o)?` · المتبقي ${money(ordRemain(o))} ج`:""}</p><p>${esc(custName(o.custId))} · ${esc(o.by||"")}</p>${S.settings.invoiceFooter?`<p>${esc(S.settings.invoiceFooter)}</p>`:""}`,"receipt-"+ordNo(o).slice(1),"@page{size:80mm auto;margin:3mm}body{font-size:12px}h1{font-size:15px}.rc{width:100%}.rc td{padding:2px 0;border:0}");
+}
+/* دفعات العميل والمرتجعات */
+function payForm(o){
+  const rem=ordRemain(o),h=S.opay.filter(p=>p.orderId===o.id).sort((a,b)=>(a.at||0)-(b.at||0));
+  return `<div class="sheet" id="opBox" data-id="${o.id}" style="margin-top:8px"><h3>دفعة على ${ordNo(o)} · المتبقي ${money(rem)} ج</h3>
+  ${h.length?`<div class="meta">${h.map(p=>fmtDate(p.date)+" — "+money(p.amount)+" ج ("+(payLab[p.method]||"كاش")+")").join("<br>")}</div>`:""}
+  <div class="grid2"><label>المبلغ<input id="op_amt" inputmode="decimal" value="${rem||""}"></label><label>الطريقة<select id="op_method"><option value="cash">كاش</option><option value="card">فيزا</option></select></label></div>
+  <label>ملاحظة<input id="op_note"></label><div class="acts"><button class="pri sm" data-act="op-save" data-id="${o.id}">سجّل الدفعة</button><button class="sm ghost" data-act="op-close">إلغاء</button></div></div>`;
+}
+function retForm(o){
+  const rows=(o.items||[]).filter(i=>i.productId).map(i=>{const left=(Number(i.qty)||0)-retQty(o.id,i.productId);return left>0?`<div class="row" style="margin:4px 0"><span>${esc(i.name)} (اتباع ${i.qty}، متاح مرتجع ${left})</span><input class="rq" style="width:70px" inputmode="numeric" data-pid="${i.productId}" data-max="${left}" placeholder="0"></div>`:""}).join("");
+  return `<div class="sheet" id="rtBox" data-id="${o.id}" style="margin-top:8px"><h3>مرتجع من ${ordNo(o)}</h3>${rows||`<div class="meta">مفيش حاجة متاحة للمرتجع.</div>`}${rows?`<div class="acts"><button class="pri sm" data-act="rt-save" data-id="${o.id}">سجّل المرتجع</button><button class="sm ghost" data-act="rt-close">إلغاء</button></div>`:`<button class="sm ghost" data-act="rt-close">قفل</button>`}</div>`;
+}
+document.addEventListener("click",async e=>{
+  const el=e.target.closest("[data-act^='pos-'],[data-act^='op-'],[data-act^='rt-']");if(!el)return;const a=el.dataset.act,id=el.dataset.id;
+  if(a==="pos-add")posAdd(id);
+  else if(a==="pos-q"){const l=POS.cart.find(x=>x.pid===id);if(l){l.qty+=Number(el.dataset.d);if(l.qty<1)POS.cart=POS.cart.filter(x=>x!==l);$("pos_paid").dataset.touched="";drawPosCart()}}
+  else if(a==="pos-rm"){POS.cart=POS.cart.filter(x=>x.pid!==id);$("pos_paid").dataset.touched="";drawPosCart()}
+  else if(a==="pos-done")await posCheckout();
+  else if(a==="pos-clear"){POS.cart=[];drawPosCart()}
+  else if(a==="op-open"||a==="rt-open"){const o=S.orders.find(x=>x.id===id);if(!o)return;document.querySelectorAll("#opBox,#rtBox").forEach(x=>x.remove());el.closest(".card").insertAdjacentHTML("beforeend",a==="op-open"?payForm(o):retForm(o))}
+  else if(a==="op-close"||a==="rt-close")el.closest(".sheet").remove();
+  else if(a==="op-save"){const o=S.orders.find(x=>x.id===id);if(!o)return;const amt=num($("op_amt").value);if(amt<=0){toast("اكتب المبلغ");return}
+    if(amt>ordRemain(o)+0.001){toast("المبلغ أكبر من المتبقي");return}
+    const rec={orderId:id,custId:o.custId,date:todayStr(),amount:amt,method:$("op_method").value,note:$("op_note").value.trim(),by:whoName(),at:Date.now()};
+    const ok=await save(async()=>{await col("opay").add(rec);await col("orders").doc(id).update({paid:(Number(o.paid)||0)+amt})});
+    if(ok){toast("اتسجلت الدفعة");printDoc("إيصال دفعة",`<p>العميل: ${esc(custName(o.custId))}</p><p>الطلب: ${esc(ordNo(o))}</p><p><b>المبلغ المستلم: ${money(amt)} ج</b> (${payLab[rec.method]})</p><p>المتبقي بعد الدفعة: ${money(Math.max(0,ordRemain(o)-amt))} ج</p><p>استلم: ${esc(rec.by)} · ${esc(fmtDate(rec.date))}</p>`,"pay-"+ordNo(o).slice(1))}}
+  else if(a==="rt-save"){const o=S.orders.find(x=>x.id===id);if(!o)return;const items=[];
+    document.querySelectorAll("#rtBox .rq").forEach(inp=>{const q=Math.min(num(inp.value),Number(inp.dataset.max));if(q>0){const it=o.items.find(i=>i.productId===inp.dataset.pid),p=prodById(it.productId);items.push({productId:it.productId,name:it.name,qty:q,price:Number(it.price)||0,cost:it.cost!=null?Number(it.cost):Number(p?.cost)||0})}});
+    if(!items.length){toast("اكتب كمية المرتجع");return}
+    const sub=(o.items||[]).reduce((s,i)=>s+(Number(i.qty)||0)*(Number(i.price)||0),0),k=sub>0?(Number(o.total)||0)/sub:1;
+    const amount=Math.round(items.reduce((s,i)=>s+i.qty*i.price,0)*k*100)/100;
+    const rec={orderId:id,custId:o.custId,date:todayStr(),items,amount,refund:Math.min(amount,Number(o.paid)||0),by:whoName(),at:Date.now()};
+    let rid;const ok=await save(async()=>{const r=await col("returns").add(rec);rid=r.id});if(!ok)return;
+    await writeMoves(items.map(i=>({productId:i.productId,whId:o.whId||"wh_main",qty:i.qty,type:"return",refType:"ret",refId:rid,note:"مرتجع "+ordNo(o),cost:i.cost})));
+    toast("اتسجل المرتجع");el.closest(".sheet").remove();
+    printDoc("إشعار مرتجع",`<p>العميل: ${esc(custName(o.custId))} · الطلب ${esc(ordNo(o))}</p>`+ptbl(["المنتج","الكمية","السعر"],items.map(i=>[i.name,i.qty,i.price]))+`<p><b>قيمة المرتجع: ${money(amount)} ج</b></p>`,"return-"+ordNo(o).slice(1))}
+});
+
+/* ---------- تقارير: رسوم، ABC، ضريبة، Excel، صلاحية ---------- */
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  const u16=v=>[v&255,v>>>8&255],u32=v=>[v&255,v>>>8&255,v>>>16&255,v>>>24&255];
+  for(const [name,txt] of files){const nb=enc.encode(name),d=enc.encode(txt),c=crc32(d);
+    const h=Uint8Array.from([0x50,0x4b,3,4,20,0,0,8,0,0,0,0,0x21,0,...u32(c),...u32(d.length),...u32(d.length),...u16(nb.length),0,0]);
+    parts.push(h,nb,d);
+    cd.push(Uint8Array.from([0x50,0x4b,1,2,20,0,20,0,0,8,0,0,0,0,0x21,0,...u32(c),...u32(d.length),...u32(d.length),...u16(nb.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(off)]),nb);
+    off+=h.length+nb.length+d.length}
+  const cdLen=cd.reduce((s,x)=>s+x.length,0),n=files.length;
+  const end=Uint8Array.from([0x50,0x4b,5,6,0,0,0,0,...u16(n),...u16(n),...u32(cdLen),...u32(off),0,0]);
+  const all=[...parts,...cd,end],out=new Uint8Array(all.reduce((s,x)=>s+x.length,0));let p=0;for(const x of all){out.set(x,p);p+=x.length}return out;
+}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
+const xcol=i=>{let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+function makeXlsx(sheets){
+  const sh=sheets.map((s,i)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetData>${s.rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=xcol(ci)+(ri+1);if(v===null||v===undefined||v==="")return"";return typeof v==="number"&&isFinite(v)?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${ri===0?' s="0"':""}><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join("")}</row>`).join("")}</sheetData></worksheet>`);
+  const files=[["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+   ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+   ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xe(s.name.slice(0,30))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`],
+   ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}</Relationships>`],
+   ...sh.map((x,i)=>["xl/worksheets/sheet"+(i+1)+".xml",x])];
+  return zipStore(files);
+}
+function excelSheets(){
+  const oi=[];for(const o of S.orders)for(const i of o.items||[])oi.push([ordNo(o),o.date,custName(o.custId),i.name,i.qty,i.price,i.qty*i.price,o.status]);
+  return[
+   {name:"العملاء",rows:[["الاسم","الموبايل","الطفل","المنطقة","العنوان","الموافقة","إجمالي المشتريات","النقاط"],...S.customers.filter(c=>c.id!=="walkin").map(c=>[c.name,c.phone||"",c.kid||"",c.town||"",c.address||"",c.consent||"",custSpent(c.id),custPts(c.id)])]},
+   {name:"الطلبات",rows:[["رقم","التاريخ","العميل","الإجمالي","المدفوع","المتبقي","الخصم","مرتجع","الحالة","الدفع"],...S.orders.map(o=>[ordNo(o),o.date,custName(o.custId),Number(o.total)||0,Number(o.paid)||0,ordRemain(o),Number(o.discount)||0,retAmt(o),ordSt[o.status]||o.status,payLab[o.pay]||""])]},
+   {name:"بنود الطلبات",rows:[["رقم","التاريخ","العميل","المنتج","الكمية","السعر","الإجمالي","الحالة"],...oi]},
+   {name:"المنتجات",rows:[["الكود","الاسم","القسم","التكلفة","السعر","المتاح","حد الطلب","الصلاحية"],...S.products.map(p=>[p.sku,p.name,p.cat||"",Number(p.cost)||0,Number(p.price)||0,shopOf(p.id),Number(p.min)||0,p.exp||""])]},
+   {name:"المصاريف",rows:[["التاريخ","البند","المبلغ","ملاحظة"],...S.expenses.map(e=>[e.date,e.cat,Number(e.amount)||0,e.note||""])]},
+   {name:"المرتجعات",rows:[["التاريخ","الطلب","العميل","القيمة"],...S.returns.map(r=>[r.date,ordNo({id:r.orderId}),custName(r.custId),Number(r.amount)||0])]}];
+}
+const LASTM=(m,k)=>{const[y,mo]=m.split("-").map(Number),d=new Date(y,mo-1-k,1);return d.getFullYear()+"-"+pad(d.getMonth()+1)};
+function abcRows(){
+  const from=ymd(new Date(Date.now()-90*864e5)),mp=new Map();
+  for(const o of S.orders){if(o.status!=="done"||(o.date||"")<from)continue;const k=(Number(o.total)||0)/Math.max(1,itemsTotal(o.items||[]))||1;
+    for(const i of o.items||[]){const p=i.productId?prodById(i.productId):null,key=i.productId||i.name;const g=mp.get(key)||{name:i.name,qty:0,rev:0,profit:0};
+      const q=Number(i.qty)||0,rv=q*(Number(i.price)||0)*k;g.qty+=q;g.rev+=rv;g.profit+=rv-q*num(i.cost!=null?i.cost:p?.cost);mp.set(key,g)}}
+  const l=[...mp.values()].sort((a,b)=>b.profit-a.profit),tot=l.reduce((s,x)=>s+Math.max(0,x.profit),0);let cum=0;
+  return l.map(x=>{const before=cum;cum+=Math.max(0,x.profit);return{...x,cls:tot<=0?"C":before<tot*.8?"A":before<tot*.95?"B":"C",pct:tot?x.profit/tot*100:0}});
+}
+function barsSvg(ms){
+  const data=ms.map(m=>{const d=plData(m);return{m,rev:d.rev,gp:d.gross}}),mx=Math.max(1,...data.map(x=>Math.max(x.rev,x.gp))),W=340,H=170,bw=14,gap=(W-20)/data.length;
+  return `<svg viewBox="0 0 ${W} ${H+34}" style="width:100%;max-width:520px" role="img" aria-label="المبيعات والربح آخر 6 شهور"><line x1="8" y1="${H}" x2="${W-8}" y2="${H}" stroke="var(--line)"/>`+data.map((x,i)=>{
+    const cx=10+gap*i+gap/2,h1=x.rev/mx*(H-24),h2=Math.max(0,x.gp)/mx*(H-24);
+    return `<rect x="${cx-bw-1}" y="${H-h1}" width="${bw}" height="${h1}" rx="2" fill="var(--c1)"/><rect x="${cx+1}" y="${H-h2}" width="${bw}" height="${h2}" rx="2" fill="var(--c2)"/><text x="${cx}" y="${H+14}" text-anchor="middle" font-size="9" fill="var(--muted)">${x.m.slice(5)}/${x.m.slice(2,4)}</text><text x="${cx-bw/2}" y="${H-h1-3}" text-anchor="middle" font-size="8" fill="var(--ink)">${x.rev?Math.round(x.rev):""}</text>`}).join("")+`<rect x="8" y="${H+22}" width="9" height="9" rx="2" fill="var(--c1)"/><text x="21" y="${H+30}" font-size="10" fill="var(--ink)">المبيعات</text><rect x="80" y="${H+22}" width="9" height="9" rx="2" fill="var(--c2)"/><text x="93" y="${H+30}" font-size="10" fill="var(--ink)">إجمالي الربح</text></svg>`;
+}
+const vatRate=()=>{const v=Number(lsGet("crm_vat"));return Number.isFinite(v)&&lsGet("crm_vat")!==null&&lsGet("crm_vat")!==""?v:14};
+function finRep(){
+  const m=finMonth(),cur=plData(m),pv=plData(LASTM(m,1)),ly=plData(LASTM(m,12));
+  const dlt=(a,b)=>b?` <span class="meta">(${a>=b?"+":""}${Math.round((a-b)/Math.abs(b)*100)}%)</span>`:"";
+  const ms=[5,4,3,2,1,0].map(k=>LASTM(m,k)),vr=vatRate();
+  const outV=cur.rev*vr/(100+vr),inV=S.purchases.filter(p=>p.status!=="cancel"&&(p.date||"").slice(0,7)===m).reduce((s,p)=>s+(Number(p.total)||0),0)*vr/(100+vr);
+  const abc=abcRows().slice(0,25);
+  $("finBody").innerHTML=`<div class="card"><h3>آخر 6 شهور</h3>${barsSvg(ms)}</div>
+  <div class="card"><h3>مقارنة ${monthLabel(m)}</h3>${ptbl(["","الشهر ده","الشهر اللي قبله","نفس الشهر السنة اللي فاتت"],[["المبيعات",money(cur.rev),money(pv.rev),money(ly.rev)],["إجمالي الربح",money(cur.gross),money(pv.gross),money(ly.gross)],["صافي الربح",money(cur.net),money(pv.net),money(ly.net)]])}<div class="meta">المبيعات عن الشهر اللي قبله:${dlt(cur.rev,pv.rev)} · عن السنة اللي فاتت:${dlt(cur.rev,ly.rev)}</div></div>
+  <div class="card"><h3>تحليل ABC للمنتجات (آخر 90 يوم)</h3><div class="meta">A = المنتجات اللي بتجيب 80% من الربح، B = 15% بعدها، C = الباقي. ركّز مخزونك على A.</div>${abc.length?ptbl(["المنتج","النوع","الكمية","الربح (ج)","% من الربح"],abc.map(x=>[x.name,x.cls,q$(x.qty),money(x.profit),Math.round(x.pct)+"%"])):empty("لسه مفيش مبيعات","هيتحسب لما تسجل طلبات متسلمة.")}</div>
+  <div class="card"><h3>ضريبة القيمة المضافة (تقديري)</h3><div class="meta">بيفترض إن الأسعار شاملة الضريبة. للمراجعة بس، مش إقرار ضريبي. راجع محاسبك.</div>
+  <label>نسبة الضريبة %<input id="vat_rate" inputmode="decimal" value="${vr}" style="width:90px"></label>
+  ${ptbl(["البند","المبلغ (ج)"],[["ضريبة على المبيعات",money(outV)],["ضريبة على المشتريات",money(inV)],["الصافي المستحق تقريبًا",money(outV-inV)]])}</div>
+  <div class="card"><h3>تصدير Excel</h3><div class="meta">ملف واحد فيه العملاء والطلبات وبنودها والمنتجات والمصاريف والمرتجعات.</div><div class="acts"><button class="pri sm" data-act="rp-xlsx">نزّل ملف Excel</button></div></div>`;
+}
+document.addEventListener("input",e=>{if(e.target.id==="vat_rate"){lsSet("crm_vat",toLatin(e.target.value));clearTimeout(window._vt);window._vt=setTimeout(()=>{if(document.activeElement&&document.activeElement.id==="vat_rate")finRep();const el=$("vat_rate");if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},700)}});
+document.addEventListener("click",async e=>{
+  const el=e.target.closest("[data-act='rp-xlsx'],[data-act='po-print']");if(!el)return;
+  if(el.dataset.act==="rp-xlsx"){const b=makeXlsx(excelSheets());saveFile("store-data-"+todayStr()+".xlsx",new Blob([b],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}))}
+  else{const sid=el.dataset.sup,items=reorderGroups().get(sid)||[],s=S.suppliers.find(x=>x.id===sid);
+    printDoc("أمر شراء"+(s?" - "+s.name:""),(s?`<p><b>المورد:</b> ${esc(s.name)}${s.phone?" · "+esc(s.phone):""}</p>`:"")+ptbl(["#","المنتج","الكود","الكمية المطلوبة","آخر تكلفة"],items.map((x,i)=>[i+1,x.p.name,x.p.sku||"",q$(x.need),money(num(x.p.cost))]))+`<p><b>التقدير:</b> ${money(items.reduce((t,x)=>t+x.need*num(x.p.cost),0))} ج</p>`,"po-"+todayStr())}
+});
+/* صلاحية المنتجات */
+function expList(){const lim=ymd(new Date(Date.now()+60*864e5));return S.products.filter(p=>p.active!==false&&p.exp&&p.exp<=lim).sort((a,b)=>a.exp.localeCompare(b.exp))}
+function drawDashExp(){
+  const el=$("dashExp");if(!el)return;const l=expList(),t=todayStr();
+  el.innerHTML=l.length?`<h2>منتجات قربت تنتهي صلاحيتها</h2>`+l.slice(0,6).map(p=>`<div class="card"><div class="row"><div><h3>${esc(p.name)}</h3><div class="meta">تنتهي ${fmtDate(p.exp)} · المتاح ${q$(shopOf(p.id))}</div></div><span class="pill ${p.exp<t?"bad":"warn"}">${p.exp<t?"منتهية":"قربت"}</span></div></div>`).join(""):"";
+}
+
+
+/* ---------- لوجو وشكل الفاتورة ---------- */
+$("s_invfmt").addEventListener("change",()=>lsSet("crm_invfmt",$("s_invfmt").value));
+$("s_logo").addEventListener("change",()=>{
+  const f=$("s_logo").files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
+  im.onload=async()=>{const k=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);let d=c.toDataURL("image/png");if(d.length>90000)d=c.toDataURL("image/jpeg",.8);
+    if(await save(()=>db.doc("settings/main").set({...S.settings,logo:d})))toast("اتحفظ اللوجو");$("s_logo").value=""};
+  im.onerror=()=>toast("الصورة دي مش مدعومة");im.src=url;
+});
+document.addEventListener("click",async e=>{const el=e.target.closest("[data-act='logo-del']");if(!el)return;const o={...S.settings};delete o.logo;if(await save(()=>db.doc("settings/main").set(o)))toast("اتشال اللوجو")});
+
 /* ---------- المالية والمواسم والصلاحيات ---------- */
 const EXP_CATS=["إيجار","كهرباء","مياه وغاز","إنترنت وتليفون","نقل وشحن","تغليف","صيانة","إعلانات","أخرى"];
 Object.assign(UI,{fsub:"pl"});
@@ -1543,23 +1962,24 @@ function plData(m){
   let rev=0,cogs=0,paid=0,n=0;
   for(const o of S.orders){if(o.status!=="done"||(o.date||"").slice(0,7)!==m)continue;n++;rev+=Number(o.total)||0;paid+=Number(o.paid)||0;
     for(const i of o.items||[]){const p=i.productId?prodById(i.productId):null;cogs+=(Number(i.qty)||0)*num(i.cost!=null?i.cost:p?.cost)}}
+  {const r=retMonthCost(m);rev-=r.rev;cogs-=r.cost}
   const pay=S.payslips.filter(p=>p.month===m).reduce((s,p)=>s+(Number(p.net)||0),0);
-  const exp=S.expenses.filter(e=>(e.date||"").slice(0,7)===m).reduce((s,e)=>s+(Number(e.amount)||0),0);
-  return{rev,cogs,paid,n,pay,exp,gross:rev-cogs,net:rev-cogs-pay-exp};
+  const exp=S.expenses.filter(e=>(e.date||"").slice(0,7)===m).reduce((s,e)=>s+(Number(e.amount)||0),0),veh=vehMonthCost(m);
+  return{rev,cogs,paid,n,pay,exp,veh,gross:rev-cogs,net:rev-cogs-pay-exp-veh};
 }
 function drawFin(){
   const sub=UI.fsub||"pl";
   if(!$("fin_month").value)$("fin_month").value=curMonth();
   if(!$("ex_date").value)$("ex_date").value=todayStr();
   if(!$("ex_cat").options.length)$("ex_cat").innerHTML=EXP_CATS.map(c=>`<option>${c}</option>`).join("");
-  $("finChips").innerHTML=[["pl","الربح الشهري"],["exp","المصاريف"],["rec","المتأخرين"],["sea","المواسم"]].map(([v,l])=>`<button class="sm ${sub===v?"on":""}" data-act="fin-sub" data-v="${v}">${l}</button>`).join("");
-  $("finMonthBar").hidden=!(sub==="pl"||sub==="exp");$("expForm").hidden=sub!=="exp";$("seaForm").hidden=sub!=="sea";
-  ({pl:finPL,exp:finExp,rec:finRec,sea:finSea})[sub]();
+  $("finChips").innerHTML=[["pl","الربح الشهري"],["exp","المصاريف"],["rec","المتأخرين"],["sea","المواسم"],["rep","تقارير وExcel"],["lock","تقفيل الشهر"]].map(([v,l])=>`<button class="sm ${sub===v?"on":""}" data-act="fin-sub" data-v="${v}">${l}</button>`).join("");
+  $("finMonthBar").hidden=!(sub==="pl"||sub==="exp"||sub==="rep");$("expForm").hidden=sub!=="exp";$("seaForm").hidden=sub!=="sea";
+  ({pl:finPL,exp:finExp,rec:finRec,sea:finSea,lock:finLock,rep:finRep})[sub]();
 }
 function finPL(){
   const m=finMonth(),d=plData(m);
-  $("finBody").innerHTML=`<div class="stats">${[[money(d.rev),"المبيعات المتسلمة (ج)",""],[money(d.cogs),"تكلفة البضاعة المباعة (ج)",""],[money(d.gross),"إجمالي الربح (ج)",""],[money(d.pay),"مرتبات اتصرفت (ج)",""],[money(d.exp),"مصاريف المحل (ج)",""],[money(d.net),"صافي الربح (ج)",d.net<0?"hot":""]].map(([n,l,c])=>`<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join("")}</div>
-  <div class="card" style="margin-top:10px"><div class="meta">${d.n} طلب متسلم في ${monthLabel(m)} · المحصّل منها ${money(d.paid)} ج. الصافي = المبيعات − التكلفة − المرتبات − المصاريف. المرتبات المحسوبة هي اللي اتصرفت فعلًا للشهر ده، والتكلفة من سعر شراء المنتج الحالي.</div>
+  $("finBody").innerHTML=`<div class="stats">${[[money(d.rev),"المبيعات المتسلمة (ج)",""],[money(d.cogs),"تكلفة البضاعة المباعة (ج)",""],[money(d.gross),"إجمالي الربح (ج)",""],[money(d.pay),"مرتبات اتصرفت (ج)",""],[money(d.exp),"مصاريف المحل (ج)",""],[money(d.veh),"مصاريف السيارات والبنزين (ج)",""],[money(d.net),"صافي الربح (ج)",d.net<0?"hot":""]].map(([n,l,c])=>`<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`).join("")}</div>
+  <div class="card" style="margin-top:10px"><div class="meta">${d.n} طلب متسلم في ${monthLabel(m)} · المحصّل منها ${money(d.paid)} ج. الصافي = المبيعات − التكلفة − المرتبات − المصاريف − مصاريف السيارات (تعبئة البنزينة + اللي المناديب صرفوه من العهدة). المرتبات المحسوبة هي اللي اتصرفت فعلًا للشهر ده، والتكلفة من سعر شراء المنتج الحالي.</div>
   <div class="acts"><button class="sm" data-act="fin-print-pl">طباعة</button></div></div>`;
 }
 function finExp(){
@@ -1639,10 +2059,10 @@ document.addEventListener("click",async e=>{
     case"fin-sub":UI.fsub=el.dataset.v;render();break;
     case"fin-del":if(!sure(el,"تأكيد الحذف؟"))return;await save(()=>col("expenses").doc(id).delete());break;
     case"fin-sea-del":if(!sure(el,"تأكيد الحذف؟"))return;await save(()=>col("seasons").doc(id).delete());break;
-    case"fin-print-pl":{const m=finMonth(),d=plData(m);printDoc("الربح الشهري - "+monthLabel(m),ptbl(["البند","المبلغ (ج)"],[["المبيعات المتسلمة",money(d.rev)],["تكلفة البضاعة المباعة",money(d.cogs)],["إجمالي الربح",money(d.gross)],["مرتبات اتصرفت",money(d.pay)],["مصاريف المحل",money(d.exp)],["صافي الربح",money(d.net)]]),"profit-"+m);break}
+    case"fin-print-pl":{const m=finMonth(),d=plData(m);printDoc("الربح الشهري - "+monthLabel(m),ptbl(["البند","المبلغ (ج)"],[["المبيعات المتسلمة",money(d.rev)],["تكلفة البضاعة المباعة",money(d.cogs)],["إجمالي الربح",money(d.gross)],["مرتبات اتصرفت",money(d.pay)],["مصاريف المحل",money(d.exp)],["مصاريف السيارات والبنزين",money(d.veh)],["صافي الربح",money(d.net)]]),"profit-"+m);break}
     case"fin-print-rec":{const l=recData();printDoc("كشف المتأخرين",ptbl(["العميل","عدد الفواتير","أقدم فاتورة (يوم)","المبلغ المتأخر"],l.map(g=>[custName(g.id),g.n,g.days,money(g.due)]))+`<p>الإجمالي: ${money(l.reduce((s,g)=>s+g.due,0))} ج</p>`,"receivables-"+todayStr());break}
-    case"role-cash":if(!PIN){toast("فعّل القفل بالرقم السري الأول من الإعدادات، عشان تقدر ترجع لوضع المدير");break}lsSet("crm_role","cash");location.hash="dash";render();toast("الجهاز بقى في وضع كاشير");break;
-    case"role-mgr":if(!PIN){exitCash();break}$("role_pin").value="";show("roleBox");$("role_pin").focus();break;
+    case"role-cash":if(!PIN){toast("فعّل القفل بالرقم السري الأول من الإعدادات، عشان تقدر ترجع لوضع المدير");break}lsSet("crm_role","cash");lsSet("crm_user","");location.hash="dash";render();toast("الجهاز بقى في وضع كاشير");break;
+    
     case"role-mgr-x":show("roleBox",false);break;
     case"role-mgr-do":{if(!PIN){exitCash();break}const h=await pinHash(toLatin($("role_pin").value).trim(),PIN.salt);if(h===PIN.hash)exitCash();else toast("الرقم غلط");break}
   }
@@ -1657,14 +2077,14 @@ document.addEventListener("pointerdown",()=>{if(_abDone)return;
 
 /* ---------- الاتصال بقاعدة البيانات ---------- */
 function connect(){
-  const names={customers:"customers",templates:"templates",camps:"camps",sent:"sent",follow:"follow",tickets:"tickets",orders:"orders",staff:"staff",staffmoves:"staffmoves",payslips:"payslips",products:"products",whs:"warehouses",moves:"moves",suppliers:"suppliers",purchases:"purchases",transfers:"transfers",counts:"counts",spay:"spay",expenses:"expenses",seasons:"seasons",trash:"trash",settlements:"settlements"};
+  const names={customers:"customers",templates:"templates",camps:"camps",sent:"sent",follow:"follow",tickets:"tickets",orders:"orders",staff:"staff",staffmoves:"staffmoves",payslips:"payslips",products:"products",whs:"warehouses",moves:"moves",suppliers:"suppliers",purchases:"purchases",transfers:"transfers",counts:"counts",spay:"spay",expenses:"expenses",seasons:"seasons",trash:"trash",vehicles:"vehicles",stations:"stations",fuellogs:"fuellogs",stpays:"stpays",repcash:"repcash",users:"users",audit:"audit",closes:"closes",settlements:"settlements",returns:"returns",opay:"opay"};
   const timer=setTimeout(()=>{$("syncState").textContent="مش قادر يوصل للبيانات دلوقتي"},10000);
   const ready=k=>{loaded[k]=true;if(Object.keys(loaded).length>=9){clearTimeout(timer);$("syncState").textContent="محفوظ على جهازك"}};
   for(const k in names){
     col(names[k]).onSnapshot(snap=>{S[k]=snap.docs.map(d=>({id:d.id,...d.data()}));if(k==="whs")UI.whFresh=!(snap.metadata&&snap.metadata.fromCache);ready(k);render();if(k==="whs")ensureWhs()},
       err=>{$("syncState").textContent=err&&err.code==="revoked"?"انتهت الجلسة، افتح الصفحة تاني":"مشكلة في تحميل البيانات"});
   }
-  db.doc("settings/main").onSnapshot(s=>{if(s.exists){S.settings={...S.settings,...s.data()};if(!UI.prefsDone){UI.prefsDone=true;applySavedPrefs(S.settings.prefs)}}ready("settings");render();drawSaveBar()},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists){S.settings={...DEFAULT_SETTINGS,...s.data()};if(!UI.prefsDone){UI.prefsDone=true;applySavedPrefs(S.settings.prefs)}}ready("settings");render();drawSaveBar()},()=>{});
   const VIS={},visSubs=new Set();
   const flat=()=>{S.visits=Object.values(VIS).flat();render()};
   col("codes").onSnapshot(snap=>{S.codes=snap.docs.map(d=>({id:d.id,...d.data()}));ready("codes");render()},()=>{});
@@ -1707,11 +2127,18 @@ document.addEventListener("click",e=>{
 });
 
 /* ---------- ترتيب شريط التنقل ---------- */
-const NAVALL=[["dash","الرئيسية","ملخص النهارده والمهام"],["cust","العملاء","قاعدة العملاء والرسائل"],["ord","الطلبات","الطلبات والفواتير"],["inv","المخزون","المنتجات والمخازن والمشتريات"],["camp","الحملات","رسائل واتساب جماعية وقوالب الرسائل"],["follow","المتابعات","مواعيد تكلم فيها العملاء تاني"],["reps","المناديب","الزيارات وخطوط السير وتقارير المناديب"],["tick","الدعم","الشكاوى والاستفسارات"],["pay","المرتبات","الموظفين والسلف والخصومات وكشوف المرتبات"],["set","الإعدادات","المتجر والنسخ الاحتياطي والقفل والشكل واللغة"],["fin","المالية","الربح الشهري والمصاريف والمتأخرين والمواسم"],["trash","سلة المحذوفات","استرجاع أي حاجة اتمسحت خلال 30 يوم"]];
-Object.assign(NAV_ICONS,{trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',fin:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',camp:'<path d="M4 5h16v11H9l-5 4z"/>',follow:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',reps:'<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>',tick:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3l3.5 3.5M14.2 14.2l3.5 3.5M17.7 6.3l-3.5 3.5M9.8 14.2l-3.5 3.5"/>',pay:'<path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 7l3-3h11"/><circle cx="16.5" cy="13.5" r="1.2"/>',set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'});
-const ROLE_HID=["pay","set","fin","reps","trash"],ISUB_HID=["buy","rpt","rep"];
-const roleCash=()=>lsGet("crm_role")==="cash";
-const navAll=()=>roleCash()?NAVALL.filter(n=>!ROLE_HID.includes(n[0])):NAVALL;
+const NAVALL=[["dash","الرئيسية","ملخص النهارده والمهام"],["cust","العملاء","قاعدة العملاء والرسائل"],["ord","الطلبات","الطلبات والفواتير"],["inv","المخزون","المنتجات والمخازن والمشتريات"],["camp","الحملات","رسائل واتساب جماعية وقوالب الرسائل"],["follow","المتابعات","مواعيد تكلم فيها العملاء تاني"],["reps","المناديب","الزيارات وخطوط السير وتقارير المناديب"],["tick","الدعم","الشكاوى والاستفسارات"],["pay","المرتبات","الموظفين والسلف والخصومات وكشوف المرتبات"],["set","الإعدادات","المتجر والنسخ الاحتياطي والقفل والشكل واللغة"],["fin","المالية","الربح الشهري والمصاريف والمتأخرين والمواسم"],["trash","سلة المحذوفات","استرجاع أي حاجة اتمسحت خلال 30 يوم"],["veh","السيارات","المرور وعهدة المناديب والبنزينة"],["audit","سجل النشاط","مين عمل إيه وإمتى"],["pos","بيع سريع","كاشير: بيع وإيصال وخصم ونقاط"]];
+Object.assign(NAV_ICONS,{pos:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M16 15h0"/>'});
+Object.assign(NAV_ICONS,{audit:'<path d="M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01"/>',veh:'<path d="M3 13l2-6h14l2 6M3 13v5h2m14-5v5h2M5 18h14M7 15h.01M17 15h.01"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',fin:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',camp:'<path d="M4 5h16v11H9l-5 4z"/>',follow:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',reps:'<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>',tick:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3l3.5 3.5M14.2 14.2l3.5 3.5M17.7 6.3l-3.5 3.5M9.8 14.2l-3.5 3.5"/>',pay:'<path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 7l3-3h11"/><circle cx="16.5" cy="13.5" r="1.2"/>',set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'});
+const ROLE_HID=["pay","set","fin","reps","trash","veh","audit"],ISUB_HID=["buy","rpt","rep"];
+const STORE_HID=["pay","set","fin","reps","trash","veh","audit"];
+const roleId=()=>lsGet("crm_role")||"";
+const roleCash=()=>!!roleId();
+const roleHid=()=>roleId()==="store"?STORE_HID:ROLE_HID;
+const isubHid=()=>roleId()==="cash"?ISUB_HID:[];
+const curUser=()=>S.users.find(u=>u.id===lsGet("crm_user"));
+const whoName=()=>curUser()?.name||(roleId()==="cash"?"كاشير":"المدير");
+const navAll=()=>roleCash()?NAVALL.filter(n=>!roleHid().includes(n[0])):NAVALL;
 const NAV_DEF=["dash","cust","ord","inv"];
 function navCfg(){
   let a=[];try{a=JSON.parse(lsGet("crm_nav")||"[]")}catch(e){}
@@ -1903,7 +2330,7 @@ function doPrintPay(what,el){
 /* ---------- المزيد ---------- */
 function drawMore(){
   const b=UI.badge||{},bar=navCfg();
-  $("moreList").innerHTML=(roleCash()?`<div class="card"><div class="row"><div><h3>الدخول كمدير</h3><div class="meta">الجهاز في وضع كاشير</div></div><button class="sm" data-act="role-mgr">دخول</button></div></div>`:"")+(navAll().filter(n=>!bar.includes(n[0])).map(([id,t,d])=>`<a class="card" href="#${id}" style="text-decoration:none;color:inherit"><div class="row"><div><h3>${t}</h3><div class="meta">${d}</div></div>${b[id]?`<span class="pill bad">${b[id]}</span>`:""}</div></a>`).join("")||empty("كل الأقسام في الشريط","تقدر ترجع تنقل أقسام لـ«المزيد» من الإعدادات."));
+  $("moreList").innerHTML=(roleCash()?`<div class="card"><div class="row"><div><h3>الدخول كمدير</h3><div class="meta">المستخدم الحالي: ${esc(whoName())}</div></div><button class="sm" data-act="role-mgr">دخول</button></div></div>`:"")+(S.users.length?`<div class="card"><div class="row"><div><h3>تبديل المستخدم</h3><div class="meta">الحالي: ${esc(whoName())}</div></div><button class="sm" data-act="user-open">تبديل</button></div></div>`:"")+(navAll().filter(n=>!bar.includes(n[0])).map(([id,t,d])=>`<a class="card" href="#${id}" style="text-decoration:none;color:inherit"><div class="row"><div><h3>${t}</h3><div class="meta">${d}</div></div>${b[id]?`<span class="pill bad">${b[id]}</span>`:""}</div></a>`).join("")||empty("كل الأقسام في الشريط","تقدر ترجع تنقل أقسام لـ«المزيد» من الإعدادات."));
 }
 
 /* ---------- المخزن ---------- */
@@ -2136,7 +2563,7 @@ function drawPL(){
 /* --- الرسم العام للتبويب --- */
 function drawInv(){
   drawPL();
-  if(roleCash()&&ISUB_HID.includes(UI.isub))UI.isub="prod";$("invChips").innerHTML=ISUBS.filter(x=>!roleCash()||!ISUB_HID.includes(x[0])).map(([v,l])=>`<button class="sm ${UI.isub===v?"on":""}" data-act="iv-sub" data-v="${v}">${l}${v==="prod"&&lowCount()?` <span class="pill bad">${lowCount()}</span>`:""}</button>`).join("");
+  if(isubHid().includes(UI.isub))UI.isub="prod";$("invChips").innerHTML=ISUBS.filter(x=>!isubHid().includes(x[0])).map(([v,l])=>`<button class="sm ${UI.isub===v?"on":""}" data-act="iv-sub" data-v="${v}">${l}${v==="prod"&&lowCount()?` <span class="pill bad">${lowCount()}</span>`:""}</button>`).join("");
   document.querySelectorAll(".isub").forEach(s=>s.hidden=s.id!=="iv-"+UI.isub);
   ({prod:drawProds,mv:drawMoves,buy:drawBuy,wh:drawWhs,cnt:drawCnt,rep:drawRepInv,rpt:drawRpt})[UI.isub]();
 }
@@ -2169,7 +2596,7 @@ function prodCard(p){
 function openProdForm(p){
   UI.editProd=p?p.id:null;
   setOpts("p_sup",supOpts(true),p?.supplierId||"");
-  $("p_name").value=p?.name||"";$("p_sku").value=p?.sku||"";$("p_cat").value=p?.cat||"";$("p_loc").value=p?.loc||"";$("p_age").value=p?.age||"";
+  $("p_name").value=p?.name||"";$("p_exp").value=p?.exp||"";$("p_sku").value=p?.sku||"";$("p_cat").value=p?.cat||"";$("p_loc").value=p?.loc||"";$("p_age").value=p?.age||"";
   $("p_cost").value=p?.cost||"";$("p_price").value=p?.price||"";$("p_offer").value=p?.offer||"";$("p_ofrom").value=p?.ofrom||"";$("p_oto").value=p?.oto||"";$("p_min").value=p?.min||"";$("p_target").value=p?.target||"";
   $("p_open").value="";$("p_note").value=p?.note||"";$("p_openL").hidden=!!p;
   show("impProd",false);show("prodForm");$("p_name").focus();
@@ -2180,7 +2607,7 @@ $("prodForm").addEventListener("submit",async e=>{
   const sku=toLatin($("p_sku").value).trim().toUpperCase()||nextSku();
   if(!SKU_OK.test(sku)){toast("الكود أرقام وحروف إنجليزي بس");return}
   if(S.products.some(x=>x.sku===sku&&x.id!==UI.editProd)){toast("الكود ده مستخدم لمنتج تاني");return}
-  const data={name,sku,cat:$("p_cat").value.trim(),loc:$("p_loc").value.trim(),age:$("p_age").value.trim(),cost:num($("p_cost").value),price:num($("p_price").value),offer:num($("p_offer").value),ofrom:$("p_ofrom").value,oto:$("p_oto").value,min:num($("p_min").value),target:num($("p_target").value),supplierId:$("p_sup").value,note:$("p_note").value.trim()};
+  const data={name,sku,cat:$("p_cat").value.trim(),loc:$("p_loc").value.trim(),age:$("p_age").value.trim(),cost:num($("p_cost").value),price:num($("p_price").value),offer:num($("p_offer").value),ofrom:$("p_ofrom").value,oto:$("p_oto").value,min:num($("p_min").value),target:num($("p_target").value),supplierId:$("p_sup").value,exp:$("p_exp").value||"",note:$("p_note").value.trim()};
   let id=UI.editProd;
   const ok=await save(async()=>{if(id)await col("products").doc(id).update(data);else{const r=await col("products").add({...data,active:true,createdAt:Date.now()});id=r.id}});
   if(!ok)return;
@@ -2273,7 +2700,7 @@ function drawBuy(){
   $("reorderBox").innerHTML=g.size?`<div class="card"><div class="row"><h3>نواقص محتاجة طلب</h3><button class="sm" data-act="print" data-what="reorder">طباعة</button></div>`+[...g.entries()].map(([sid,items])=>{
     const s=S.suppliers.find(x=>x.id===sid),ph=s?normPhone(s.phone):"";
     return `<div class="note"><b>${esc(s?s.name:"من غير مورد")}</b><div>${items.map(x=>esc(x.p.name)+" × "+q$(x.need)).join("، ")}</div>
-      <div class="acts" style="margin-top:6px">${s&&ph?`<a class="btn wa sm" target="_blank" rel="noopener" href="${waLink(ph,supOrderMsg(s,items))}">ابعت الطلب واتساب</a>`:""}<button class="sm" data-act="iv-pur-from" data-sup="${esc(sid)}">اعمل فاتورة شراء بالكميات دي</button></div></div>`}).join("")+`</div>`:"";
+      <div class="acts" style="margin-top:6px">${s&&ph?`<a class="btn wa sm" target="_blank" rel="noopener" href="${waLink(ph,supOrderMsg(s,items))}">ابعت الطلب واتساب</a>`:""}<button class="sm" data-act="iv-pur-from" data-sup="${esc(sid)}">اعمل فاتورة شراء بالكميات دي</button><button class="sm" data-act="po-print" data-sup="${esc(sid)}">اطبع أمر شراء</button></div></div>`}).join("")+`</div>`:"";
   $("supList").innerHTML=S.suppliers.length?[...S.suppliers].sort((a,b)=>(a.name||"").localeCompare(b.name||"","ar")).map(s=>{
     const bal=supBalance(s.id);
     return `<div class="card"><div class="row"><div><h3>${esc(s.name)}</h3><div class="meta ltr">${esc(s.phone?showPhone(normPhone(s.phone))||s.phone:"")}</div>${s.note?`<div class="meta">${esc(s.note)}</div>`:""}</div>
@@ -2532,7 +2959,7 @@ document.addEventListener("click",async e=>{
 
 /* ---------- اللغة الإنجليزية ---------- */
 const EN={"، 6-9 شهور...": ", 6-9 months...", "، بخصوص": ", regarding", "، تحصيل": ", collection", "، طلبك من": ", your order from", "، للمراجعة": ", for review", "، مؤكد": ", confirmed", "، معاك": ", this is", "آخر التحويلات": "Latest transfers", "آخر بيع": "Last sale", "آخر تكلفة": "Last cost", "آخر تواصل": "Last contact", "آخر نسخة من": "Last backup from", "أخضر": "Green", "أداء المناديب - الشهر ده": "Rep performance - this month", "أداء المناديب الشهر ده": "Rep performance this month", "أرشفة": "Archive", "أزرق": "Blue", "أضف عملاء موافقين على الرسائل أو غيّر الشريحة.": "Add customers who agreed to messages, or change the segment.", "أضف عميل الأول": "Add a customer first", "ألغى": "Opted out", "ألغى الاشتراك": "Unsubscribed", "أم، هدايا مواليد،": "Mom, newborn gifts,", "أهلاً": "Hello", "أهلاً بيك، سجل بياناتك": "Welcome, enter your details", "أي شكوى أو استفسار من عميل، سجله هنا وتابع حالته لحد ما يتحل.": "Log any complaint or question from a customer here and follow it until it is resolved.", "إجمالي الفاتورة": "Invoice total", "إجمالي قيمة الفروق": "Total value of differences", "إذن تحويل": "Transfer note", "إذن تحويل بضاعة": "Goods transfer note", "إرسال على واتساب": "Send on WhatsApp", "إضافة": "Add", "إضافة / سحب": "Add / withdraw", "إضافة بضاعة": "Add stock", "إعادة ضبط": "Reset", "إلغاء": "Cancel", "إلغاء التحديد": "Clear selection", "إلغاء الجرد": "Cancel count", "إلغاء الفاتورة": "Cancel invoice", "إلغاء القفل": "Remove lock", "إلغاء شراء": "Purchase cancelled", "إلغاء فاتورة شراء": "Purchase invoice cancelled", "إلى": "To", "إنشاء الحملة": "Create campaign", "إنشاء خط السير": "Create route", "إيه المطلوب؟": "What is needed?", "ابحث بالاسم أو الرقم": "Search by name or number", "ابحث بالاسم أو الكود، أو اضغط هنا وامسح باركود": "Search by name or code, or tap here and scan a barcode", "ابدأ جرد جديد": "Start a new count", "ابدأ جرد لمخزن، اطبع الورقة العمياء (من غير الكميات) أو اكتب الكميات مباشرة. لما تعتمد الجرد الفروق بتتسجل كحركات تسوية.": "Start a count for a warehouse. Print the blind sheet (without quantities) or type the quantities directly. When you approve the count, the differences are recorded as adjustment movements.", "ابدأ من وسط البلد": "Start from downtown", "ابعت التكليف للمندوب": "Send the assignment to the rep", "ابعت الطلب واتساب": "Send the order on WhatsApp", "ابعت الكود للعميل": "Send the code to the customer", "ابعت حملة للمحددين": "Send campaign to the selected", "ابعت خط السير للمندوب": "Send the route to the rep", "ابعت للعميل": "Send to customer", "اتبعت النهارده": "Sent today", "اتبعتت": "Sent", "اتبعتت، ابعت تاني": "Sent, send again", "اتحفظ": "Saved", "اتحفظ الطلب": "Order saved", "اتحفظ الطلب. الكمية ناقصة من": "Order saved. Quantity is short for", "اتحفظ القالب": "Template saved", "اتحفظ المنتج": "Product saved", "اتحفظ المورد": "Supplier saved", "اتحفظت الإعدادات": "Settings saved", "اتحمل الملف": "File downloaded", "اتسجلت": "Recorded", "اتسجلت (مفيش رقم للعميل عشان نأكد)": "Recorded (the customer has no number to confirm)", "اتسجلت التسوية": "Settlement recorded", "اتسجلت الحركة": "Movement recorded", "اتسجلت الدفعة": "Payment recorded", "اتسجلت الزيارة": "Visit recorded", "اتسجلت الفاتورة واتضافت البضاعة للمخزن": "Invoice recorded and goods added to stock", "اتسجلت المتابعة": "Follow-up recorded", "اتسجلت النتيجة": "Result recorded", "اتسجلت بدون كود": "Recorded without a code", "اتسجلت متابعة": "Follow-up recorded", "اتسجلت موافقة العميل": "Customer consent recorded", "اتسلم": "Delivered", "اتضاف": "Added", "اتضاف المخزن": "Warehouse added", "اتضاف المندوب": "Rep added", "اتعتمد الجرد واتسوت الفروق": "Count approved and differences adjusted", "اتعد": "Counted", "اتعمل خط السير": "Route created", "اتعملت الحملة": "Campaign created", "اتفتح الجرد": "Count opened", "اتفتحت التذكرة": "Ticket opened", "اتفتحت التذكرة في الدعم": "Ticket opened in Support", "اتفتحت تذكرة": "Ticket opened", "اتفعل القفل": "Lock enabled", "اتقرا الكود": "Code scanned", "اتكلفت الزيارة. ابعت الكود للعميل من الكارت": "Visit assigned. Send the code to the customer from the card", "اتلغت الفاتورة واتخصمت البضاعة": "Invoice cancelled and goods deducted", "اتلغى القفل": "Lock removed", "اتمسحت كل البيانات": "All data deleted", "اتنسخ التقرير، الصقه في واتساب": "Report copied, paste it in WhatsApp", "اتنفذ": "Done", "اتنفذ التحويل": "Transfer done", "اتنفذت الزيارة": "Visit completed", "اتنفذت مؤخرًا": "Recently completed", "اختار المخزن وابدأ جرد جديد.": "Choose the warehouse and start a new count.", "اختار المنتج من القايمة": "Choose the product from the list", "اختار المورد، أو ضيف مورد الأول": "Choose the supplier, or add a supplier first", "اختار عملاء أو ضيف عملاء جداد": "Choose customers or add new customers", "اختار عميل": "Choose a customer", "اختار كل المنتجات من القايمة": "Choose all products from the list", "اختار مخزنين مختلفين": "Choose two different warehouses", "اخفي": "Hide", "اديه للمندوب بس بعد ما يوصلك ويسلمك، ومتقولوش قبل كده.": "Give it to the rep only after he arrives and hands over, not before.", "اسأل العميل: زارك فعلًا؟": "Ask the customer: did he visit you?", "استبدال / استرجاع": "Exchange / return", "استفسار": "Inquiry", "استلم": "Receive", "استلمت": "Received", "استلمنا": "Received", "استنى": "Wait", "استيراد": "Import", "استيراد أرقام": "Import numbers", "استيراد منتجات": "Import products", "اسم الحملة": "Campaign name", "اسم العادّ": "Counter name", "اسم القالب": "Template name", "اسم المتجر (يظهر في الرسائل)": "Store name (shown in messages)", "اسم المخزن أو الفرع": "Warehouse or branch name", "اسم المنتج": "Product name", "اسم المنتج أو كوده": "Product name or code", "اسم المندوب": "Rep name", "اسم المورد": "Supplier name", "اسمك": "Your name", "اضغط «+ مندوب» وضيف اسمه ورقم الواتساب. بعدها تقدر تكلفه بزيارات.": "Tap \"+ Rep\" and add his name and WhatsApp number. Then you can assign visits to him.", "اضغط «عميل جديد» أو «استيراد أرقام» وحط أول مجموعة.": "Tap \"New customer\" or \"Import numbers\" and add your first group.", "اضغط تاني للتأكيد": "Tap again to confirm", "اضغط تاني للتأكيد. هتتمسح كل البيانات.": "Tap again to confirm. All data will be deleted.", "اضغط تاني لو متأكد": "Tap again if you are sure", "اطلب من العميل كود الـ 4 أرقام": "Ask the customer for the 4-digit code", "اطلب موافقة": "Request consent", "اظهر": "Show", "اعتماد الجرد وتسوية الفروق": "Approve count and settle differences", "اعمل حملة، اختار الشريحة والقالب، وابعت لكل عميل برابط واتساب جاهز.": "Create a campaign, choose the segment and template, and send each customer a ready WhatsApp link.", "اعمل فاتورة شراء بالكميات دي": "Create a purchase invoice with these quantities", "اعمل قالب رسالة تستخدمه في كل حملة.": "Create a message template to use in every campaign.", "افتح الخريطة": "Open map", "افتح الصفحة من متصفح أو كمبيوتر عشان تحمّل": "Open the page in a browser or on a computer to download", "افتح تذكرة": "Open ticket", "اكتب اسم العميل": "Enter the customer name", "اكتب اسم المنتج": "Enter the product name", "اكتب اسم المنتج أو كوده واختاره من القايمة عشان يتخصم من المخزن لما الطلب يبقى «اتسلم». ينفع كمان تكتب منتج مش مسجل.": "Type the product name or code and pick it from the list so it is deducted from stock when the order is \"Delivered\". You can also type a product that is not registered.", "اكتب اسم المنتج أو كوده واختاره من القايمة. اكتب الكمية وتكلفة الوحدة. لو منتج جديد ضيفه في تبويب المنتجات الأول.": "Type the product name or code and pick it from the list. Enter the quantity and unit cost. For a new product, add it in the Products tab first.", "اكتب البلد": "Enter the town", "اكتب الرقم السري": "Enter the PIN", "اكتب الكمية": "Enter the quantity", "اكتب الكمية اللي عديتها لكل منتج وسيب اللي ماعديتوش فاضي": "Enter the quantity you counted for each product and leave uncounted ones empty", "اكتب الكود (4 أرقام) أو علّم إنه مجابش كود": "Enter the code (4 digits) or mark that he did not bring a code", "اكتب المبلغ": "Enter the amount", "اكتب المبلغ اللي استلمته (أو 0)": "Enter the amount you received (or 0)", "اكتب المبلغ اللي استلمه (أو 0)": "Enter the amount he received (or 0)", "اكتب رسالة جديدة": "Write a new message", "اكتب عملاء جداد تحت، أو اضغط «عرض كل العملاء».": "Type new customers below, or tap \"Show all customers\".", "اكتب كل عميل في سطر: الاسم ثم فاصلة ثم الرقم": "Write each customer on a line: name, comma, number", "اكتب كلمة «مسح» للتأكيد": "Type the word \"مسح\" to confirm", "اكتب كلمة مسح الأول": "Type the word مسح first", "اكتب كمية منتج واحد على الأقل": "Enter a quantity for at least one product", "اكتب منتج في كل سطر عشان يتحسب الإجمالي.": "Enter a product on each line to calculate the total.", "اكتب منتج واحد على الأقل بكمية صحيحة": "Enter at least one product with a valid quantity", "الأكثر مبيعًا (آخر 30 يوم)": "Best sellers (last 30 days)", "الأولوية": "Priority", "الإجمالي": "Total", "الإجمالي بالتكلفة": "Total at cost", "الإدارة بتراجع التأكيد.": "Management is reviewing the confirmation.", "الإرسال التلقائي محتاج حساب WhatsApp Business API. لما تفعله، البيانات دي كلها تفضل زي ما هي ويتغير بس زرار الإرسال.": "Automatic sending needs a WhatsApp Business API account. When you enable it, all this data stays the same and only the send button changes.", "الإعدادات": "Settings", "الإيراد": "Revenue", "الاستبدال خلال 14 يوم بالفاتورة": "Exchange within 14 days with the invoice", "الاسم": "Name", "الاسم أو الكود": "Name or code", "الباقي": "Remaining", "الباقي للمورد": "Remaining for supplier", "البلد": "Town", "البلد / المدينة": "Town / city", "البيع": "Sale", "التأكيد": "Confirmation", "التأكيد بيتحسب عند الإدارة: الكود الصح محفوظ في مكان المندوب مايقدرش يقراه": "Confirmation is computed by management: the correct code is stored where the rep cannot read it", "التاريخ": "Date", "التحصيل (ج)": "Collection (EGP)", "التحميل مش متاح في العرض ده": "Download is not available in this view", "التصنيف": "Category", "التصنيفات": "Tags", "التصنيفات (افصل بفاصلة)": "Tags (separate with commas)", "التفاصيل": "Details", "التقارير": "Reports", "التكلفة": "Cost", "التنفيذ": "Completion", "التوجيه": "Routing", "الجرد": "Count", "الحالة": "Status", "الحد الأدنى": "Minimum", "الحد الأقصى للرسائل في اليوم": "Maximum messages per day", "الحركة": "Movements", "الحفظ مش متاح دلوقتي": "Saving is not available right now", "الحملات": "Campaigns", "الحي، الشارع، رقم العمارة": "District, street, building number", "الخصم من مخزن": "Deduct from warehouse", "الدعم": "Support", "الدعم والشكاوى": "Support and complaints", "الدور التالت، اتصل قبل ما توصل": "Third floor, call before arriving", "الرئيسية": "Home", "الربح": "Profit", "الربح التقريبي": "Approx. profit", "الربح المتوقع (ج)": "Expected profit (EGP)", "الرسالة الجاية بعد": "Next message in", "الرصيد علينا": "We owe", "الرصيد في المخزن ده": "Balance in this warehouse", "الرصيد مش كفاية من": "Balance is not enough of", "الرقم": "Number", "الرقم ده متسجل قبل كده": "This number is already registered", "الرقم غلط": "Wrong PIN", "الرقم لازم يكون من 4 إلى 8 أرقام": "The PIN must be 4 to 8 digits", "الرقم مش صحيح، اكتبه زي": "The number is invalid, write it like", "الزيارات": "Visits", "السجل": "History", "السعر": "Price", "السن": "Age", "السن المناسب": "Suitable age", "السيستم": "System", "السيستم بيبعت بس للعملاء اللي موافقتهم «وافق»، وبيستبعد اللي ألغوا. ده بيحميك من حظر الرقم.": "The system only sends to customers whose consent is \"Agreed\" and skips those who opted out. This protects your number from being banned.", "الشريحة المستهدفة": "Target segment", "الطباعة": "Printing", "الطباعة والتحميل": "Printing and downloads", "الطباعة والفواتير": "Printing and invoices", "الطلبات": "Orders", "الطلبات مربوطة بالمخزن": "Orders linked to stock", "العرض": "Display", "العملاء": "Customers", "العملاء المحددين": "Selected customers", "العملاء دول وافقوا على استلام رسائل منك": "These customers agreed to receive messages from you", "العملاء كملف إكسيل (CSV)": "Customers as a spreadsheet file (CSV)", "العميل": "Customer", "العميل اتشال من الحملات": "The customer was removed from campaigns", "العميل مش موجود / معندوش كود": "Customer not there / has no code", "العنوان": "Address", "العنوان (للمناديب)": "Address (for reps)", "الفاصل بين الرسالة والتانية بالثواني": "Delay between messages in seconds", "الفرق": "Difference", "القادمة": "Upcoming", "القفل بيمنع الفضول بس، مش تشفير للبيانات. بيقفل لوحده لو سبت الصفحة أكتر من دقيقة.": "The lock only keeps curious people out, it is not data encryption. It locks by itself if you leave the page for more than a minute.", "القفل شغال": "Lock is on", "القفل مش شغال": "Lock is off", "القيمة بالتكلفة": "Value at cost", "الكاميرا مش متاحة أو الإذن مرفوض": "Camera is unavailable or permission was denied", "الكل": "All", "الكمية": "Quantity", "الكمية أكبر من المتاح": "Quantity is more than available", "الكمية المباعة": "Quantity sold", "الكمية المطلوبة": "Quantity needed", "الكمية المطلوبة عند الطلب": "Quantity to order", "الكود": "Code", "الكود (SKU، سيبه فاضي ويتولد لوحده)": "Code (SKU, leave empty and it is generated)", "الكود أرقام وحروف إنجليزي بس": "Code must be English letters and numbers only", "الكود اللي العميل قاله للمندوب": "The code the customer told the rep", "الكود ده مستخدم لمنتج تاني": "This code is used by another product", "الكود غلط أو ناقص": "Wrong or incomplete code", "اللي عديته": "Counted by me", "المؤرشفة": "Archived", "المؤكد": "Confirmed", "المبلغ (ج)": "Amount (EGP)", "المبلغ اللي استلمته (ج)": "Amount you received (EGP)", "المبلغ اللي استلمته منه (ج)": "Amount you received from him (EGP)", "المبلغ اللي المندوب استلمه (ج)": "Amount the rep received (EGP)", "المبلغ المستلم": "Amount received", "المبلغ المطلوب": "Amount due", "المبلغ المطلوب (لو فيه)": "Amount due (if any)", "المتابعات": "Follow-ups", "المتابعات المطلوبة": "Required follow-ups", "المتاح": "Available", "المتبقي": "Remaining", "المتجر": "Store", "المتجر والرسائل": "Store and messages", "المخازن": "Warehouses", "المخازن والتحويلات": "Warehouses and transfers", "المخزن": "Warehouse", "المخزن الرئيسي": "Main warehouse", "المخزن ده عليه حركات، مينفعش يتحذف": "This warehouse has movements, it cannot be deleted", "المدفوع": "Paid", "المدفوع لحد دلوقتي (ج)": "Paid so far (EGP)", "المدفوع للمورد دلوقتي (ج)": "Paid to the supplier now (EGP)", "المراجع": "Reviewer", "المستلم": "Received", "المشتريات": "Purchases", "المشتريات والموردين": "Purchases and suppliers", "المطلوب": "Required", "المطلوب (ج)": "Required (EGP)", "المطلوب منه": "Required from him", "المعدود": "Counted", "المفتوحة": "Open", "المكان": "Location", "المناديب": "Reps", "المناديب (للإدارة)": "Reps (management)", "المناديب المسجلين": "Registered reps", "المناديب والزيارات": "Reps and visits", "المنتج": "Product", "المنتج عليه حركات أو طلبات. استخدم أرشفة بدل الحذف": "The product has movements or orders. Use archive instead of delete", "المنتجات": "Products", "المندوب": "Rep", "المندوب مجابش كود (العميل مش موجود أو معندوش الكود)": "The rep did not bring a code (customer not there or has no code)", "المنفذ": "Completed", "الموافقة": "Consent", "الموجود": "On hand", "الموجود في المصدر": "On hand at the source", "المورد": "Supplier", "المورد عليه فواتير أو منتجات مربوطة بيه": "The supplier has invoices or linked products", "الموردين": "Suppliers", "الموضوع": "Subject", "الموعد": "Due date", "المُسلِّم": "Handed over by", "النسبة": "Percent", "النسخ": "Copies", "النسخ الاحتياطي": "Backup", "النسخ مش متاح، استخدم الطباعة": "Copying is not available, use printing", "النص": "Text", "النهارده": "Today", "النواقص": "Shortages", "النوع": "Type", "امسح كل البيانات وافتح": "Delete all data and open", "امسح نهائيًا": "Delete permanently", "انتهت الجلسة، افتح الصفحة تاني": "Session ended, open the page again", "اهتماماته، آخر طلب، أي حاجة تفيد": "Interests, last order, anything useful", "باركود": "Barcode", "بتاريخ": "dated", "بحث في المنتجات": "Search products", "بدون تذكير": "No reminder", "بدون حد)": "no limit)", "بدون موافقة": "No consent", "برتقالي": "Orange", "بس": "only", "بضاعة مع المناديب (ج)": "Stock with reps (EGP)", "بعد التكليف هيظهر زرار «ابعت الكود للعميل». المندوب مش بيشوف الكود، وهو اللي لازم ياخده من العميل.": "After assigning, a \"Send the code to the customer\" button appears. The rep does not see the code, he must get it from the customer.", "بعد ما توصل اطلب من العميل كود التأكيد (4 أرقام) وابعتهولي مع المبلغ اللي استلمته.": "After you arrive, ask the customer for the confirmation code (4 digits) and send it to me with the amount you received.", "بقى بالسالب": "went negative", "بنتابع معاك بخصوص": "We are following up with you regarding", "بنفسجي": "Purple", "بيانات العملاء محفوظة في الصفحة ومشتركة مع أي حد تدّيه صلاحية تعديل. شارك الرابط مع فريقك بس.": "Customer data is saved in the page and shared with anyone you give edit access. Share the link with your team only.", "بيع": "Sale", "بيعرض آخر ١٠٠ حركة. اختار منتج عشان تشوف سجله.": "Showing the latest 100 movements. Choose a product to see its history.", "بيعرض أول ١٥ سطر، الطباعة فيها الكل.": "Showing the first 15 rows, the printout has all of them.", "تأخير شحن": "Shipping delay", "تأكيد الإلغاء؟": "Confirm cancel?", "تأكيد الحذف؟": "Confirm delete?", "تالف": "Damaged", "تالف / مكسور": "Damaged / broken", "تجهيز طلبات الموردين": "Prepare supplier orders", "تحب نبعتلك الصور والأسعار؟": "Would you like us to send you pictures and prices?", "تحب نبعتلك عروضنا وأخبارنا الجديدة على واتساب؟ رد بـ نعم لو موافق.": "Would you like us to send our offers and news on WhatsApp? Reply \"yes\" if you agree.", "تحديد": "Select", "تحصيل": "Collection", "تحصيل النهارده (ج)": "Today's collection (EGP)", "تحصيل فلوس": "Cash collection", "تحويل بضاعة": "Transfer goods", "تحويل صادر": "Transfer out", "تحويل وارد": "Transfer in", "تذاكر مفتوحة": "Open tickets", "تذكرة": "Ticket", "تذكرة مفتوحة": "Open ticket", "تسجيل": "Record", "تسجيل النتيجة": "Record result", "تسجيل حركة": "Record movement", "تسجيل نتيجة الزيارة": "Record visit result", "تسوية": "Adjustment", "تسوية (موجب أو سالب)": "Adjustment (positive or negative)", "تسوية الحساب": "Settle account", "تسوية جرد": "Count adjustment", "تسوية حساب مندوب": "Rep account settlement", "تسوية مندوب": "Rep settlement", "تصدير": "Export", "تعديل": "Edit", "تعديل عميل": "Edit customer", "تعديل يدوي": "Manual adjustment", "تعليمات": "Instructions", "تعليمات لكل الخط": "Instructions for the whole route", "تعليمات للمندوب": "Instructions for the rep", "تفعيل": "Activate", "تقارير المخزن": "Inventory reports", "تقارير المناديب": "Rep reports", "تقرير المناديب": "Rep report", "تقرير المناديب - النهارده": "Rep report - today", "تقرير النهارده": "Today's report", "تكلفة": "Cost", "تكلفة الوحدة": "Unit cost", "تكليف الزيارة": "Visit assignment", "تكليف زيارة": "Assign a visit", "تلقائي (حسب الجهاز)": "Automatic (follows device)", "تليفون المتجر": "Store phone", "تم الحل": "Resolved", "تمت": "Done", "تنبيه: رصيد": "Warning: balance of", "توصيل طلب": "Order delivery", "توقيع المسؤول": "Manager signature", "توقيع المستلم": "Recipient signature", "توقيع المندوب": "Rep signature", "ثانية": "seconds", "ثانية قبل الرسالة اللي بعدها": "seconds before the next message", "ج": "EGP", "ج من": "EGP of", "ج)": "EGP)", "ج. شكرًا لثقتك.": "EGP. Thank you for your trust.", "ج، المتبقي": "EGP, remaining", "ج، المدفوع": "EGP, paid", "جاري التحميل...": "Loading...", "جاري التوصيل": "Out for delivery", "جاري الحل": "In progress", "جاري المسح...": "Deleting...", "جديد": "New", "جديدة": "New", "جرب كلمة تانية أو شريحة تانية.": "Try another word or another segment.", "جرد": "Count", "حالة التذكرة": "Ticket status", "حالة الطلب": "Order status", "حد إعادة الطلب (ينبهك لما يوصله)": "Reorder level (alerts you when reached)", "حد الطلب": "Reorder level", "حدد اللي ظاهر": "Select visible", "حدد موعد لكل عميل محتاج تكلمه تاني.": "Set a date for each customer you need to talk to again.", "حذف": "Delete", "حركة المخزن": "Inventory movements", "حصلت مشكلة في الحفظ، جرب تاني": "A problem happened while saving, try again", "حفظ": "Save", "حفظ الرقم": "Save number", "حفظ الطلب": "Save order", "حفظ القالب": "Save template", "حفظ المنتج": "Save product", "حفظ المورد": "Save supplier", "حفظ واستلام البضاعة": "Save and receive goods", "حماية الرقم من الحظر": "Protect the number from being banned", "حملة": "Campaign", "حملة جديدة": "New campaign", "حمّل نسخة": "Download copy", "حوّل بضاعة بين المخزن الرئيسي والفروع وعهدة المناديب.": "Transfer goods between the main warehouse, branches and reps' custody.", "حوّل منه": "Transfer from it", "ختم المتجر": "Store stamp", "خد نسخة احتياطية": "Take a backup", "خد نسخة احتياطية الأول": "Take a backup first", "خط": "Route", "خط سير": "Route", "خط سير جديد (بلد واحدة في اليوم)": "New route (one town per day)", "خلص": "Out of stock", "داكن": "Dark", "دفعات الموردين": "Supplier payments", "دفعة لـ": "Payment to", "دفعة لمورد": "Payment to a supplier", "ذكّرني بنسخة احتياطية كل (يوم).": "Remind me of a backup every (days).", "راجع زيارة المندوب": "Review the rep visit", "راكد (مفيش بيع بقاله 60 يوم)": "Stagnant (no sale for 60 days)", "رجعت الإعدادات للافتراضي": "Settings reset to default", "رجوع": "Back", "رجّع الإعدادات للافتراضي": "Reset settings to default", "رجّعها": "Reset", "رد العميل نعم": "Customer replied yes", "رد على واتساب": "Reply on WhatsApp", "رد نعم (وافق)": "Reply yes (agreed)", "رسالة اتبعتت الشهر ده": "Messages sent this month", "رصيد افتتاحي": "Opening balance", "رصيد افتتاحي (الكمية الموجودة دلوقتي)": "Opening balance (quantity on hand now)", "رقم": "Number", "رقم العميل": "Customer number", "رقم الواتساب": "WhatsApp number", "رقم الواتساب مش صحيح": "WhatsApp number is invalid", "رقم سري جديد (4 إلى 8 أرقام)": "New PIN (4 to 8 digits)", "رقم موبايلك": "Your mobile number", "رقم ناقص أو مكرر)": "number missing or duplicate)", "رقم واتساب": "WhatsApp number", "رقم واتساب المندوب": "Rep WhatsApp number", "رمادي": "Gray", "زارك النهارده فعلًا؟ رد بـ نعم أو لا. شكرًا.": "Did he visit you today? Reply yes or no. Thank you.", "زيادة": "Surplus", "زيارات المناديب": "Rep visits", "زياراتي": "My visits", "زياراتي (للمندوب)": "My visits (for the rep)", "زيارة": "Visit", "زيارة المندوب": "Rep visit", "زيارة النهارده": "Today's visit", "زيارة مبيعات": "Sales visit", "زيارة متقفلة من آخر تسوية": "visits closed since the last settlement", "زيارة متقفلة من آخر تسوية.": "visits closed since the last settlement.", "زيارة مندوب": "Rep visit", "زيارة)": "visits)", "زيارة. ابعته للمندوب وابعت الأكواد للعملاء": "visits. Send it to the rep and send the codes to the customers", "زيارة، اتنفذ": "visits, completed", "سبب الحركة": "Reason for the movement", "سجل التسويات": "Settlement history", "سجل التسوية": "Record settlement", "سجل الدفعة": "Record payment", "سجل دخول بحسابك وافتح الصفحة تاني": "Sign in with your account and open the page again", "سجل دفعة": "Record payment", "سجل طلب العميل بمنتجاته وسعره والمدفوع، والسيستم يحسب المتبقي ويطلعلك فاتورة.": "Record the customer's order with its products, price and amount paid, and the system calculates the remaining and produces an invoice.", "سجل فاتورة الشراء والبضاعة تتضاف للمخزن لوحدها.": "Record the purchase invoice and the goods are added to stock automatically.", "سجل متابعة": "Record follow-up", "سجل نتيجة المندوب": "Record the rep's result", "سجلته عند الإضافة": "you recorded it when adding", "سجلتها الإدارة نيابة عن المندوب": "recorded by management on behalf of the rep", "سحب": "Withdraw", "سطر": "Line", "سطر الإلغاء في آخر كل رسالة": "Opt-out line at the end of every message", "سطر في آخر الفاتورة": "Line at the end of the invoice", "سعر البيع": "Sale price", "سعر الشراء (التكلفة)": "Purchase price (cost)", "سعر الوحدة": "Unit price", "سلّم بضاعة": "Hand over goods", "شارع البحر": "Sea Street", "شراء": "Purchase", "شريحة": "Segment", "شكل التطبيق": "App look", "شكل الرسالة (باسم أول عميل)": "Message preview (with the first customer's name)", "شكوى": "Complaint", "شيل السطر": "Remove the line", "صنف": "item", "صيانة / خدمة": "Maintenance / service", "ضيف مناديب من تبويب المناديب وبعدها هتلاقي عهدة لكل واحد هنا.": "Add reps from the Reps tab and you will find a custody for each one here.", "ضيف منتج واحد بكمية صحيحة": "Add at least one product with a valid quantity", "ضيف منتجاتك بكودها وأسعارها وكمياتها، أو استوردها دفعة واحدة من زرار الاستيراد.": "Add your products with codes, prices and quantities, or import them at once with the import button.", "ضيف مندوب الأول": "Add a rep first", "ضيف موردك وربطه بالمنتجات عشان تطلع طلبات الشراء لوحدها.": "Add your supplier and link them to products so purchase orders are produced automatically.", "طباعة": "Print", "طباعة العهدة": "Print custody", "طباعة القائمة": "Print list", "طباعة القايمة": "Print list", "طباعة النتيجة": "Print result", "طباعة خط السير": "Print route", "طباعة ملصقات باركود": "Print barcode labels", "طريقة الإرسال الحالية": "Current sending method", "طلب": "Order", "طلب إيقاف": "Request opt-out", "طلب بضاعة": "Goods order", "عاجلة": "Urgent", "عادية": "Normal", "عجز": "Shortfall", "عدد الزيارات": "Number of visits", "عرض خاص": "Special offer", "عرض كل العملاء": "Show all customers", "عروض رأس السنة": "New Year offers", "علينا": "we owe", "عليها فلوس": "With money due", "علّم على العملاء اللي عايز تبعتلهم رسالة جماعية.": "Mark the customers you want to send a bulk message to.", "عمر الطفل / الأطفال": "Child's / children's age", "عملاء جداد هيزورهم (كل سطر: الاسم، الرقم، العنوان)": "New customers he will visit (each line: name, number, address)", "عملاء محددين": "Selected customers", "عملاء معانا": "Our customers", "عميل": "customer", "عميل (كل العملاء)": "customers (all customers)", "عميل جديد": "New customer", "عميل جديد من خط سير": "New customer from a route", "عميل في": "customers in", "عميل محتمل": "Prospect", "عميل محدد، منهم": "selected customers, of them", "عميل محذوف": "Deleted customer", "عميل مستبعدين لأنهم ماوافقوش أو ألغوا أو مفيش لهم رقم.": "customers were excluded because they did not agree, opted out or have no number.", "عميل. السيستم بيضيف سطر الإلغاء في آخر الرسالة تلقائي.": "customers. The system adds the opt-out line at the end of the message automatically.", "عندنا عرض على ألعاب الأطفال لفترة محدودة، خصم لحد 20% على تشكيلة مختارة.": "We have an offer on kids' toys for a limited time, up to 20% off on a selected range.", "عنوان المتجر": "Store address", "عهد المناديب": "Rep custody", "عهدة": "Custody", "عهدة المناديب": "Rep custody", "عهدة المناديب وتسوية الحساب": "Rep custody and account settlement", "عهدة مندوب": "Rep custody", "فاتح": "Light", "فاتورة": "Invoice", "فاتورة شراء": "Purchase invoice", "فتح": "Open", "فتح التذكرة": "Open ticket", "فتح وإرسال": "Open and send", "فرع / مخزن": "Branch / warehouse", "فرق": "difference", "فرق التحصيل": "Collection difference", "فرق. تأكيد؟": "differences. Confirm?", "فروق في": "differences in", "فلوس مستحقة على العملاء (ج)": "Money due from customers (EGP)", "فواتير الشراء": "Purchase invoices", "في المخزن": "In stock", "فيه جرد مفتوح للمخزن ده": "There is an open count for this warehouse", "قائمة الزيارات": "Visit list", "قائمة العملاء": "Customer list", "قادمة": "upcoming", "قالب": "Template", "قالب جاهز": "Ready template", "قايمة المنتجات": "Product list", "قفل بالرقم السري": "PIN lock", "قوالب الرسائل": "Message templates", "قولنا عمر الطفل ونرشحلك الأنسب.": "Tell us the child's age and we will suggest the best fit.", "قيمة البيع": "Sale value", "قيمة التكلفة": "Cost value", "قيمة العهدة بالتكلفة": "Custody value at cost", "قيمة الفرق": "Difference value", "قيمة الفروق": "Value of differences", "قيمة المخزون": "Stock value", "قيمة المخزون بالتكلفة (ج)": "Stock value at cost (EGP)", "قيمة المخزون بسعر البيع (ج)": "Stock value at sale price (EGP)", "قيمة بالتكلفة": "value at cost", "كل إضافة أو بيع أو تحويل بيتسجل هنا تلقائي.": "Every addition, sale or transfer is recorded here automatically.", "كل التصنيفات": "All categories", "كل العملاء الموافقين": "All consenting customers", "كل المتابعات متسجلة ومتنفذة.": "All follow-ups are recorded and done.", "كل المخازن": "All warehouses", "كل المنتجات": "All products", "كل المنتجات فوق حد إعادة الطلب.": "All products are above the reorder level.", "كل النواقص": "All shortages", "كل سطر منتج: الاسم، سعر البيع، التكلفة، الكمية، حد إعادة الطلب، التصنيف، المكان (غير الاسم اختياري). الكود بيتولد تلقائي.": "Each line is a product: name, sale price, cost, quantity, reorder level, category, location (only the name is required). The code is generated automatically.", "كلف مندوب": "Assign a rep", "كلف مندوب بزيارة، والسيستم يطلع كود تأكيد تبعته للعميل.": "Assign a rep to a visit, and the system produces a confirmation code that you send to the customer.", "كلمه على واتساب": "Quick WhatsApp", "كميات السيستم": "System quantities", "كود": "Code", "كود العميل": "Customer code", "كود العميل (4 أرقام)": "Customer code (4 digits)", "كود تأكيد الزيارة": "Visit confirmation code", "لإلغاء استلام الرسائل ارسل: ايقاف": "To stop receiving messages send: stop", "لسه": "not yet", "لسه ماخدتش نسخة احتياطية": "No backup taken yet", "لسه ماوافقش": "Has not agreed yet", "لسه مفيش طلبات": "No orders yet", "لسه مفيش عملاء": "No customers yet", "لسه مفيش مناديب": "No reps yet", "لسه مفيش منتجات": "No products yet", "لكل عميل عنده رقم: اطلب منه كود التأكيد (4 أرقام) بعد الزيارة وابعتهولي مع المبلغ المستلم.": "For every customer with a number: ask for the confirmation code (4 digits) after the visit and send it to me with the amount received.", "للمراجعة": "For review", "لما الإدارة تكلفك بزيارة هتظهر هنا.": "When management assigns you a visit it will appear here.", "لما تستلم فلوس من مندوب سجلها هنا.": "When you receive money from a rep, record it here.", "لما عميل يشتكي أو يسأل، افتح له تذكرة من تبويب الدعم.": "When a customer complains or asks, open a ticket from the Support tab.", "لو حابب تشوف الموديلات الجديدة رد على الرسالة دي وهنبعتلك الصور.": "If you want to see the new models, reply to this message and we will send you pictures.", "لو نسيت الرقم، افتح أي محادثة مع Claude بنفس حسابك واطلب منه يلغي القفل بتاع صفحة «متابعة العملاء». بياناتك مش هتتمسح.": "If you forget the PIN, open any conversation with Claude using the same account and ask it to remove the lock of the \"Customer follow-up\" page. Your data will not be deleted.", "لو نسيت الرقم، الحل الوحيد مسح كل البيانات من الجهاز ده والبدء من جديد (أو استيراد نسخة احتياطية بعدها).": "If you forget the PIN, the only solution is to delete all data from this device and start over (or import a backup afterwards).", "لوحة التحكم": "Dashboard", "ليا عنده": "he owes us", "مؤرشف": "Archived", "مؤكد": "Confirmed", "مؤكدة بكود العميل": "Confirmed by customer code", "ماتباعش": "Never sold", "مبلغ": "Amount", "متأخرة": "Late", "متابعات النهارده": "Today's follow-ups", "متابعة": "Follow-up", "متابعة العملاء": "Customer follow-up", "متابعة مستحقة": "Follow-ups due", "متاح": "Available", "متبقي": "Remaining", "متجرنا": "Our store", "محفوظ على جهازك": "Synced", "متوفر": "In stock", "مثال": "Example", "مثال: 4 سنين": "Example: 4 years", "مثال: طنطا": "Example: Tanta", "محتاجة مراجعة": "Needs review", "محتاجين البضاعة دي": "We need these goods", "محتار في هدية لعيد ميلاد أو مولود جديد؟ جهزنا باقات هدايا جاهزة بتغليف مجاني.": "Not sure what to gift for a birthday or a newborn? We prepared ready gift bundles with free wrapping.", "محجوز": "Reserved", "محذوف": "Deleted", "محرر السطور (للطلب والشراء والتحويل)": "Rows editor (for order, purchase and transfer)", "مخزن / فرع": "Warehouse / branch", "مخزن محذوف": "Deleted warehouse", "مخزن ومنتجات وباركود ومشتريات وجرد. سيستم متابعة عملاء لمتجر ألعاب أطفال وهدايا بالعربي. فيه قاعدة بيانات عملاء، حملات رسائل واتساب بقوالب جاهزة، مواعيد متابعة وتذكيرات، وتذاكر دعم وشكاوى. شبيه بـ CRM بسيط. الإرسال بروابط واتساب جاهزة للضغط.": "Inventory, products, barcode, purchases and counts. A simple Arabic customer follow-up system for a kids' toys and gifts shop.", "مدفوع": "Paid", "مراجعة زيارة": "Visit review", "مراجعة زيارة مندوب": "Rep visit review", "مرتجع": "Return", "مرتجع من المندوب": "Return from the rep", "مستحق منه": "Due from him", "مسح": "Delete", "مسح الباركود بالكاميرا (النسخة المستقلة بس)": "Scan barcode with the camera (standalone app only)", "مسح بالكاميرا": "Scan with camera", "مسح كل البيانات": "Delete all data", "مش قادر يوصل للبيانات دلوقتي": "Cannot reach the data right now", "مش معاك صلاحية التعديل": "You do not have edit permission", "مش من المنتجات المسجلة، مش هيتخصم من المخزن": "Not a registered product, it will not be deducted from stock", "مشكلة في تحميل البيانات": "Problem loading the data", "مظبوط": "Balanced", "مع المناديب": "With reps", "معتمد": "Approved", "مفيش بضاعة معاه": "No goods with him", "مفيش بيانات.": "No data.", "مفيش تحويلات": "No transfers", "مفيش تذاكر": "No tickets", "مفيش تذاكر مفتوحة": "No open tickets", "مفيش تسويات": "No settlements", "مفيش جرد": "No counts", "مفيش حركات": "No movements", "مفيش حملات": "No campaigns", "مفيش دفعات": "No payments", "مفيش زيارات مطلوبة منك": "No visits assigned to you", "مفيش زيارات هنا": "No visits here", "مفيش طلبات عليها فلوس": "No orders with money due", "مفيش عملاء في البلد دي": "No customers in this town", "مفيش عملاء مناسبين للحملة دي": "No suitable customers for this campaign", "مفيش فواتير شراء": "No purchase invoices", "مفيش قوالب": "No templates", "مفيش متابعات": "No follow-ups", "مفيش متابعات مستحقة": "No follow-ups due", "مفيش مستحقات": "No dues", "مفيش مناديب": "No reps", "مفيش منتجات تتطبع": "No products to print", "مفيش مندوب مسجل": "No rep registered", "مفيش مندوب مسجل لسه": "No rep registered yet", "مفيش موردين": "No suppliers", "مفيش نتايج": "No results", "مفيش نواقص": "No shortages", "مقدرتش أحمل الملف": "Could not download the file", "مكان التخزين (ممر / رف / دولاب)": "Storage location (aisle / shelf / cupboard)", "ملاحظات": "Notes", "ملاحظة": "Note", "ملاحظة المندوب": "Rep's note", "ملصقات باركود": "Barcode labels", "ملغي": "Cancelled", "ملغية": "Cancelled", "من": "From", "من غير مورد": "No supplier", "منتج": "Product", "منتج محذوف": "Deleted product", "منتج ناقص": "Low stock", "منتج ناقص في المخزن": "Low-stock products", "منتج نشط": "Active products", "مندوب": "Rep", "موافقة استلام الرسائل": "Consent to receive messages", "موافقين على الرسائل": "Consenting to messages", "موافقين وعندهم رقم (الباقي مش هيتبعتلهم).": "agreed and have a number (the rest will not be sent to).", "مورد": "Supplier", "مورد محذوف": "Deleted supplier", "ناقص": "Low", "نتيجة جرد": "Count result", "نتيجة زيارة": "Visit result", "نسخ": "copies", "نسخة احتياطية (JSON)": "Backup (JSON)", "نسيت الرقم السري": "Forgot PIN", "نص الرسالة (استخدم": "Message text (use", "نفّذ التحويل": "Execute transfer", "نماذج": "Templates", "نواقص المخزن": "Inventory shortages", "نواقص محتاجة طلب": "Shortages that need ordering", "نوع الحركة": "Movement type", "نوع الزيارة": "Visit type", "هامش الربح": "Profit margin", "هتتبعت لـ": "will be sent to", "هدايا المناسبات": "Occasion gifts", "هنا.": "here.", "هيتم تسوية": "will settle", "هيتمسح كل شيء: العملاء والطلبات والمناديب والزيارات والحملات والتذاكر، وبترجع الإعدادات والقوالب الافتراضية. مفيش رجوع.": "Everything will be deleted: customers, orders, reps, visits, campaigns and tickets, and settings and templates go back to default. There is no undo.", "هيوصلك النهارده بخصوص": "will reach you today regarding", "و": "and", "واتساب": "WhatsApp", "وافق": "Agreed", "وافق على استلام العروض": "Agreed to receive offers", "وتخطينا": "and we skipped", "وجّه الكاميرا على الباركود. لو جهازك مش بيدعم المسح، اكتب الكود في خانة البحث (أو استخدم جهاز قراءة باركود).": "Point the camera at the barcode. If your device does not support scanning, type the code in the search box (or use a barcode reader).", "ورقة جرد": "Count sheet", "ورقة جرد فاضية": "Blank count sheet", "وصلت للحد اليومي": "Daily limit reached", "وصلنا جديد": "New arrivals", "وفشل": "and failed", "ياريت تأكدلنا السعر والميعاد. شكرًا.": "Please confirm the price and date. Thank you.", "يتخزن في": "Store in", "يدوي. السيستم يجهز الرسالة باسم العميل، وانت تضغط «إرسال» فيفتح واتساب والرسالة جاهزة. كل ضغطة بتتسجل في الحملة.": "Manual. The system prepares the message with the customer's name and you tap \"Send\", which opens WhatsApp with the message ready. Each tap is recorded in the campaign.", "يوم": "day", "اللغة": "Language", "المخزون": "Inventory"};
-Object.assign(EN,{"سلة المحذوفات":"Recycle bin","السلة":"Bin","تفريغ السلة":"Empty bin","استرجاع":"Restore","مسح نهائي":"Delete forever","السلة فاضية":"Bin is empty","اترجّع":"Restored","مصروف":"Expense","المالية":"Finance","الربح الشهري":"Monthly profit","المصاريف":"Expenses","المتأخرين":"Overdue","المواسم":"Seasons","مصروف جديد":"New expense","حفظ المصروف":"Save expense","حفظ الموسم":"Save season","موسم أو مناسبة جديدة":"New season or occasion","المبيعات المتسلمة (ج)":"Delivered sales (EGP)","تكلفة البضاعة المباعة (ج)":"Cost of goods sold (EGP)","إجمالي الربح (ج)":"Gross profit (EGP)","مرتبات اتصرفت (ج)":"Salaries paid (EGP)","مصاريف المحل (ج)":"Shop expenses (EGP)","صافي الربح (ج)":"Net profit (EGP)","ابعت تذكير واتساب":"Send WhatsApp reminder","طباعة كشف المتأخرين":"Print overdue statement","إجمالي المتأخر عند العملاء":"Total overdue from customers","مواسم قربت":"Upcoming seasons","مفيش موسم قريب":"No upcoming season","الدخول كمدير":"Enter as manager","الرقم السري":"PIN","دخول":"Enter","وضع الجهاز والنسخ التلقائي":"Device mode and auto backup","حوّل الجهاز ده لوضع كاشير":"Switch this device to cashier mode","سعر العرض (اختياري)":"Offer price (optional)","العرض من":"Offer from","العرض لحد":"Offer until","إيجار":"Rent","كهرباء":"Electricity","مياه وغاز":"Water and gas","إنترنت وتليفون":"Internet and phone","نقل وشحن":"Transport and shipping","تغليف":"Packaging","صيانة":"Maintenance","إعلانات":"Advertising","أخرى":"Other","اتسجل المصروف":"Expense recorded","اتحفظ الموسم":"Season saved","رجعت لوضع المدير":"Back in manager mode","اتعملت نسخة احتياطية تلقائية":"Automatic backup created","خصم العجز":"Deduct shortage","من المرتب":"from salary","إلغاء خصم العجز من المرتب":"Cancel shortage deduction from salary","اتسجل الخصم على المرتب":"Deduction recorded on salary","اتلغى الخصم":"Deduction cancelled","اتخصم قبل كده":"Already deducted","إلغاء الخصم؟":"Cancel deduction?","حساب العجز:":"Shortage valued:","بسعر التكلفة":"At cost","بسعر البيع":"At selling price","بالتكلفة":"at cost","(بسعر البيع)":"(at selling price)","(بالتكلفة)":"(at cost)","قيمة الفرق":"Value of difference","آخر جرد":"Last count","عجز":"Shortage","بالتكلفة":"at cost","إجمالي العجز من كل الجرود":"Total shortage from all counts","لسه ما اتعملش جرد على عهدته":"No count done on his custody yet","نتيجة آخر جرد":"Last count result","مظبوط":"Matches","قيمة العهدة بسعر البيع":"Custody value at selling price","بالتكلفة":"at cost","الربح المتوقع":"Expected profit","سعر البيع":"Selling price","القيمة بسعر البيع":"Value at selling price","بيجهّز قارئ الباركود...":"Preparing the barcode reader...","محتاج نت أول مرة عشان يحمّل قارئ الباركود":"Internet is needed the first time to load the barcode reader","حفظ كل الإعدادات":"Save all settings","فيه تغييرات لسه ما اتحفظتش":"There are unsaved changes","كل الإعدادات محفوظة":"All settings are saved","حذف نهائي":"Delete permanently","اتحذف الموظف":"Employee deleted","مفتاح الاستعادة (بيظهر مرة واحدة بس):": "Recovery key (shown once only):", "ابعته لنفسك على واتساب": "Send it to yourself on WhatsApp", "مفتاح استعادة جديد": "New recovery key", "اكتب مفتاح الاستعادة اللي بعتّه لنفسك على واتساب لما فعّلت القفل، وبعدين رقم سري جديد.": "Enter the recovery key you sent yourself on WhatsApp when you enabled the lock, then a new PIN.", "مفتاح الاستعادة (8 أرقام)": "Recovery key (8 digits)", "المفتاح غلط": "Wrong key", "محاولات كتير، جرب بعد ١٠ دقايق": "Too many attempts, try again in 10 minutes","المزامنة بين الأجهزة": "Sync between devices", "المزامنة مش شغالة": "Sync is off", "بيزامن...": "Syncing...", "محفوظ على جهازك": "Synced", "آخر مرة": "last time", "تشغيل المزامنة": "Turn on sync", "زامن دلوقتي": "Sync now", "مزامنة كاملة من الأول": "Full re-sync", "إيقاف المزامنة": "Turn off sync", "الإيميل": "Email", "الباسورد": "Password", "طريقة الإعداد (مرة واحدة بس)": "Setup steps (one time only)", "املا كل الخانات": "Fill in all fields", "المزامنة شغالة": "Sync is on", "مقدرتش أشغل المزامنة": "Could not turn on sync", "الإيميل أو الباسورد غلط": "Wrong email or password", "الـ API Key غلط": "Wrong API key", "مفيش نت دلوقتي، هيتزامن لما يرجع": "No internet now, will sync when it returns", "الـ Rules في Firebase مش متظبطة": "Firebase Rules are not set correctly", "اسم المشروع غلط أو Firestore مش متفعلة": "Wrong project ID or Firestore not enabled", "حصلت مشكلة في المزامنة": "A sync problem happened","الخلطة (ناعم + عصري)": "Mix (soft + modern)", "ناعم ومريح": "Soft and cozy", "عصري بسيط": "Simple modern", "رسمي ومنظم": "Formal and organized", "مرح للأطفال": "Playful for kids", "داكن احترافي": "Professional dark", "الشكل ده ليه ألوانه الخاصة، فالألوان والوضع (فاتح/داكن) مش بيأثروا عليه.": "This look has its own colours, so the palette and light/dark mode do not affect it.", "رقم واتساب لاستعادة الرقم السري (اختياري)": "WhatsApp number for PIN recovery (optional)", "حفظ رقم الاستعادة": "Save recovery number", "هنحضرلك كود استعادة تبعته على واتساب للرقم اللي حددته في الإعدادات.": "We will prepare a recovery code to send on WhatsApp to the number set in Settings.", "حضّر كود الاستعادة": "Prepare recovery code", "افتح واتساب وابعت الكود": "Open WhatsApp and send the code", "اكتب الكود": "Enter the code", "رقم سري جديد (4 إلى 8 أرقام)": "New PIN (4 to 8 digits)", "تأكيد وفتح": "Confirm and unlock", "الكود انتهى، حضّر كود جديد": "The code expired, prepare a new one", "محاولات كتير، حضّر كود جديد": "Too many attempts, prepare a new code", "الكود غلط": "Wrong code", "الرقم الجديد لازم يكون من 4 إلى 8 أرقام": "The new PIN must be 4 to 8 digits", "اتغير الرقم السري": "PIN changed", "رقم الاستعادة مش صحيح": "Recovery number is invalid", "الرقم مش صحيح": "The number is invalid", "فعّل القفل الأول (اكتب رقم سري واحفظه)": "Enable the lock first (enter a PIN and save it)", "اتحفظ رقم الاستعادة": "Recovery number saved", "اتمسح رقم الاستعادة": "Recovery number removed", "لو نسيت الرقم، هتدوس «نسيت الرقم» ويتحضرلك كود من ٦ أرقام تبعته على الرقم ده في واتساب. الرقم السري نفسه متخزن مشفر فمينفعش يتبعت، فالكود بيسمحلك تحط رقم جديد. تنبيه: الرسالة بتتفتح على نفس الجهاز، فاللي ماسكه هيشوف الكود. ده للراحة مش حماية قوية.": "If you forget the PIN, tap Forgot PIN to get a 6-digit code to send to this number on WhatsApp. The PIN itself is stored hashed so it cannot be sent; the code lets you set a new one. Note: the message opens on the same device, so whoever holds it can see the code. This is for convenience, not strong protection.","كشف مرتبات الشهر": "Month payroll sheet", "تقرير سنوي": "Yearly report", "إعدادات الحساب (غياب، أوفر تايم، عمولة، تأمينات، إجازات)": "Calculation settings (absence, overtime, commission, insurance, leave)", "أيام الشهر للحساب": "Days per month for calculation", "ساعات اليوم": "Hours per day", "معامل الساعة الإضافية": "Overtime multiplier", "عمولة المبيعات %": "Sales commission %", "تأمينات %": "Insurance %", "ضريبة %": "Tax %", "رصيد الإجازات السنوي (يوم)": "Annual leave balance (days)", "مندوب مرتبط": "Linked rep", "بدون": "None", "ملف الموظف": "Employee file", "الرقم القومي": "National ID", "تاريخ العقد": "Contract date", "المستندات الموجودة": "Documents on file", "صورة بطاقة، عقد، فيش...": "ID copy, contract, record...", "الكمية": "Quantity", "تقسيط على كام شهر": "Split over how many months", "إضافات الشهر (ج)": "Additions this month (EGP)", "غياب": "Absence", "تأخير": "Lateness", "أوفر تايم": "Overtime", "عمولة": "Commission", "إجازة": "Leave", "+ غياب": "+ Absence", "+ تأخير": "+ Lateness", "+ أوفر تايم": "+ Overtime", "+ عمولة": "+ Commission", "+ إجازة": "+ Leave", "ابعت على واتساب": "Send on WhatsApp", "إضافات": "Additions", "تأمينات": "Insurance", "ضريبة": "Tax", "تأمينات وضريبة": "Insurance and tax", "عدد أيام الغياب": "Absence days", "ساعات التأخير": "Late hours", "عدد الساعات الإضافية": "Overtime hours", "إجمالي المبيعات (ج)": "Total sales (EGP)", "عدد أيام الإجازة": "Leave days", "اكتب عدد الأيام": "Enter the number of days", "شهور اتصرفت": "Months paid", "اللي اتصرف": "Total paid", "رصيد الإجازات": "Leave balance", "تقرير مرتبات سنة": "Payroll report for year", "يوم": "days", "مندوب:": "Rep:", "رصيد الإجازات السنوي": "Annual leave", "مرحّل للشهر الجاي:": "Carried to next month:", "الإجازة بتتخصم من رصيد الإجازات السنوي ومش بتأثر على المرتب.": "Leave is deducted from the annual leave balance and does not affect salary.", "المكافأة بتتضاف لمرتب الشهر اللي تختاره.": "The bonus is added to the salary of the month you choose.", "الخصم بيتحسب على مرتب الشهر اللي تختاره (جزاء، عجز...).": "The deduction counts toward the salary of the month you choose (penalty, shortage...).", "السلفة بتتخصم من مرتب الشهر اللي تختاره. اكتب عدد الشهور لو عايز تقسطها، والنظام هيوزعها على شهور ورا بعض.": "The advance is deducted from the salary of the month you choose. Enter a number of months to split it across consecutive months.", "اكتب المبلغ": "Enter the amount", "إضافات (مكافآت وأوفر تايم وعمولات)": "Additions (bonuses, overtime, commissions)", "خصومات (غياب وتأخير وجزاءات)": "Deductions (absence, lateness, penalties)", "- تأمينات": "- Insurance", "- ضريبة": "- Tax", "اتحفظ الموظف": "Employee saved","المرتبات": "Payroll", "الموظفين والسلف والخصومات وكشوف المرتبات": "Employees, advances, deductions and payslips", "الشهر": "Month", "موظف": "employee", "+ موظف": "+ Employee", "طباعة كشف مرتبات الشهر": "Print this month's payroll", "المؤرشفين": "Archived", "اسم الموظف": "Employee name", "الوظيفة": "Job title", "بائع، محاسب، سواق...": "Salesperson, accountant, driver...", "المرتب الشهري (ج)": "Monthly salary (EGP)", "رقم الموبايل": "Mobile number", "تاريخ التعيين": "Hire date", "حفظ الموظف": "Save employee", "يتحسب على مرتب شهر": "Counts toward the salary of", "ملاحظة / السبب": "Note / reason", "إجمالي المرتبات (ج)": "Total salaries (EGP)", "سلف الشهر (ج)": "Advances this month (EGP)", "خصومات الشهر (ج)": "Deductions this month (EGP)", "صافي المطلوب صرفه (ج)": "Net to pay (EGP)", "اتصرف (ج)": "Paid (EGP)", "لسه هيتصرف (ج)": "Still to pay (EGP)", "مفيش موظفين هنا": "No employees here", "لسه مفيش موظفين": "No employees yet", "اضغط «موظف» وضيف الاسم والوظيفة والمرتب، وبعدها سجل السلف والخصومات من كارت كل موظف.": "Tap \"Employee\" and add the name, job and salary, then record advances and deductions from each employee card.", "رحّل للشهر اللي بعده": "Move to next month", "الصافي بالسالب": "Net is negative", "لسه": "Pending", "الأساسي": "Base", "مكافآت": "Bonuses", "خصومات": "Deductions", "سلف": "Advances", "الصافي": "Net", "سلف متأجلة لشهور جاية:": "Advances deferred to later months:", "اتصرف بتاريخ": "Paid on", "اتصرف": "Paid", "إلغاء الصرف": "Undo payment", "+ سلفة": "+ Advance", "+ خصم": "+ Deduction", "+ مكافأة": "+ Bonus", "صرف المرتب": "Pay salary", "كشف مرتب": "Payslip", "سلفة": "Advance", "خصم": "Deduction", "مكافأة": "Bonus", "السلفة بتتخصم من مرتب الشهر اللي تختاره. لو عايز تقسطها، سجلها على شهر وبعدين رحّل الجزء اللي عايزه.": "The advance is deducted from the salary of the month you choose. To split it, record it on one month and then move the part you want.", "الخصم بيتحسب على مرتب الشهر اللي تختاره (غياب، جزاء، عجز...).": "The deduction counts toward the salary of the month you choose (absence, penalty, shortage...).", "المكافأة بتتضاف لمرتب الشهر اللي تختاره.": "The bonus is added to the salary of the month you choose.", "اكتب المبلغ": "Enter the amount", "اختار الشهر": "Choose the month", "مرتب الشهر ده اتصرف، اختار شهر تاني": "This month's salary was paid, choose another month", "اتحفظ الموظف": "Employee saved", "رقم الموبايل مش صحيح": "The mobile number is invalid", "مرتب الشهر اللي بعده اتصرف": "Next month's salary was already paid", "اترحّلت لشهر": "Moved to", "الصافي بالسالب. رحّل جزء من السلف أو عدّل الخصومات": "Net is negative. Move part of the advances or adjust the deductions", "اتسجل صرف المرتب": "Salary payment recorded", "كشف مرتبات": "Payroll sheet", "كشف مرتبات الشهر": "Month payroll sheet", "البند": "Item", "المرتب الأساسي": "Base salary", "+ مكافآت": "+ Bonuses", "- خصومات": "- Deductions", "- سلف": "- Advances", "تفاصيل الحركات": "Movement details", "توقيع الموظف": "Employee signature", "توقيع المسؤول": "Manager signature", "المحاسب": "Accountant", "المدير": "Manager", "الموظف": "Employee", "الحالة": "Status", "الإجمالي": "Total", "النوع": "Type", "اتسجلت": "Recorded", "الاسم": "Name", "لـ": "for","شريط التنقل": "Navigation bar", "اختار لحد ٤ أقسام تظهر في الشريط اللي تحت ورتبهم زي ما تحب. باقي الأقسام بتلاقيها في «المزيد» وهو دايمًا آخر الشريط. الاختيار بيتحفظ على الجهاز ده.": "Choose up to 4 sections to show in the bottom bar and order them as you like. The other sections are under \"More\", which is always last. This choice is saved on this device.", "الترتيب الافتراضي": "Default order", "حرّك لليمين": "Move right", "حرّك لليسار": "Move left", "في «المزيد»": "In \"More\"", "ملخص النهارده والمهام": "Today's summary and tasks", "قاعدة العملاء والرسائل": "Customer base and messages", "الطلبات والفواتير": "Orders and invoices", "المنتجات والمخازن والمشتريات": "Products, warehouses and purchases", "كل الأقسام في الشريط": "All sections are in the bar", "تقدر ترجع تنقل أقسام لـ«المزيد» من الإعدادات.": "You can move sections back to \"More\" from Settings.", "رجع الترتيب الافتراضي": "Default order restored", "أقصى حاجة ٤ أقسام في الشريط": "At most 4 sections in the bar", "لازم يفضل قسمين على الأقل في الشريط": "At least 2 sections must stay in the bar","النهارده": "Today", "طلب جديد": "New order", "طلب النهارده": "Orders today", "مبيعات النهارده (ج)": "Sales today (EGP)", "اتحصّل النهارده (ج)": "Collected today (EGP)", "زيارات المناديب المنفذة": "Rep visits completed", "طلبات محتاجة تسليم": "Orders to deliver", "زيارات المناديب النهارده": "Rep visits today", "الأكثر مبيعًا الأسبوع ده": "Best sellers this week", "مفيش طلبات مستنية": "No pending orders", "كل الطلبات اتسلمت.": "All orders were delivered.", "كل الطلبات": "All orders", "مفيش زيارات النهارده": "No visits today", "كلف مندوب بزيارة من زرار «زيارة مندوب».": "Assign a rep a visit with the \"Rep visit\" button.", "لسه مفيش مبيعات الأسبوع ده": "No sales this week yet", "هيظهر هنا أكتر منتج اتباع.": "The best-selling product will show here.", "اتباع": "Sold", "قطعة": "pcs", "إيراد": "Revenue","المزيد": "More", "ناعم (الافتراضي)": "Soft (default)", "التنقل": "Navigation", "رسائل واتساب جماعية وقوالب الرسائل": "Bulk WhatsApp messages and message templates", "مواعيد تكلم فيها العملاء تاني": "Dates to talk to customers again", "الزيارات وخطوط السير وتقارير المناديب": "Visits, routes and rep reports", "الشكاوى والاستفسارات": "Complaints and inquiries", "المتجر والنسخ الاحتياطي والقفل والشكل واللغة": "Store, backup, lock, look and language", "المخزون": "Inventory","وردي": "Pink", "مهم:": "Important:", "نسخة احتياطية": "backup", "كل البيانات محفوظة على الجهاز ده بس ومفيش مزامنة بين الأجهزة. خد نسخة احتياطية من الأزرار اللي فوق كل أسبوع تقريبًا، وانقلها على أي جهاز تاني بزرار «استيراد نسخة احتياطية»": "All data is saved on this device only and there is no sync between devices. Take a backup with the buttons above about once a week, and move it to any other device with the \"Import backup\" button", "استيراد نسخة احتياطية": "Import backup", "منى أحمد, 01012345678\nمحمد علي, 01123456789": "Mona Ahmed, 01012345678\nMohamed Ali, 01123456789", "أحمد سعيد, 01012345678, شارع البحر\nمتجر النور, 01122334455, ميدان الساعة": "Ahmed Said, 01012345678, Sea Street\nAl Nour Store, 01122334455, Clock Square", "عربية ريموت, 350, 220, 10, 3, سيارات\nعروسة باربي, 180, 110, 6, 2, عرايس, ممر 1 رف 2": "RC car, 350, 220, 10, 3, Cars\nBarbie doll, 180, 110, 6, 2, Dolls, Aisle 1 shelf 2", "ممر 2 رف 3": "Aisle 2 shelf 3", "يسأل عن عربية الريموت، أكلمه تاني": "Asked about the RC car, call him again", "عرايس، سيارات، تركيب...": "Dolls, cars, building sets..."});
+Object.assign(EN,{"السيارات":"Vehicles","المرور والسيارات":"Traffic and vehicles","البنزينة":"Fuel station","تقرير التكلفة":"Cost report","السيارات والبنزينة":"Vehicles and fuel","بيانات السيارة":"Vehicle details","رقم العربية":"Plate number","اسم السواق (لو غير المندوب)":"Driver name (if not the rep)","تليفون السواق":"Driver phone","انتهاء ترخيص العربية":"Vehicle license expiry","انتهاء التأمين":"Insurance expiry","انتهاء رخصة السواق":"Driver license expiry","حركة عهدة مندوب":"Rep cash movement","تسليم عهدة":"Give advance","رد للمحل":"Return to shop","بند الصرف":"Expense item","بنزينة جديدة":"New fuel station","تعبئة أو خدمة من البنزينة":"Fuel or service","دفعة للبنزينة":"Payment to station","+ سيارة":"+ Vehicle","+ بنزينة":"+ Station","سلّم عهدة":"Give advance","سجّل صرف":"Record spending","كشف":"Statement","كشف حساب":"Account statement","تنبيه واتساب":"WhatsApp alert","تجديدات مرور السيارات":"Vehicle renewals due","مصاريف السيارات والبنزين (ج)":"Vehicle and fuel costs (EGP)","اتحفظت السيارة":"Vehicle saved","اتسجل":"Recorded","اتسجلت التعبئة":"Fuel recorded","ترخيص العربية":"Vehicle license","التأمين":"Insurance","رخصة السواق":"Driver license","سلة المحذوفات":"Recycle bin","السلة":"Bin","تفريغ السلة":"Empty bin","استرجاع":"Restore","مسح نهائي":"Delete forever","السلة فاضية":"Bin is empty","اترجّع":"Restored","مصروف":"Expense","المالية":"Finance","الربح الشهري":"Monthly profit","المصاريف":"Expenses","المتأخرين":"Overdue","المواسم":"Seasons","مصروف جديد":"New expense","حفظ المصروف":"Save expense","حفظ الموسم":"Save season","موسم أو مناسبة جديدة":"New season or occasion","المبيعات المتسلمة (ج)":"Delivered sales (EGP)","تكلفة البضاعة المباعة (ج)":"Cost of goods sold (EGP)","إجمالي الربح (ج)":"Gross profit (EGP)","مرتبات اتصرفت (ج)":"Salaries paid (EGP)","مصاريف المحل (ج)":"Shop expenses (EGP)","صافي الربح (ج)":"Net profit (EGP)","ابعت تذكير واتساب":"Send WhatsApp reminder","طباعة كشف المتأخرين":"Print overdue statement","إجمالي المتأخر عند العملاء":"Total overdue from customers","مواسم قربت":"Upcoming seasons","مفيش موسم قريب":"No upcoming season","الدخول كمدير":"Enter as manager","الرقم السري":"PIN","دخول":"Enter","وضع الجهاز والنسخ التلقائي":"Device mode and auto backup","حوّل الجهاز ده لوضع كاشير":"Switch this device to cashier mode","سعر العرض (اختياري)":"Offer price (optional)","العرض من":"Offer from","العرض لحد":"Offer until","إيجار":"Rent","كهرباء":"Electricity","مياه وغاز":"Water and gas","إنترنت وتليفون":"Internet and phone","نقل وشحن":"Transport and shipping","تغليف":"Packaging","صيانة":"Maintenance","إعلانات":"Advertising","أخرى":"Other","اتسجل المصروف":"Expense recorded","اتحفظ الموسم":"Season saved","رجعت لوضع المدير":"Back in manager mode","اتعملت نسخة احتياطية تلقائية":"Automatic backup created","خصم العجز":"Deduct shortage","من المرتب":"from salary","إلغاء خصم العجز من المرتب":"Cancel shortage deduction from salary","اتسجل الخصم على المرتب":"Deduction recorded on salary","اتلغى الخصم":"Deduction cancelled","اتخصم قبل كده":"Already deducted","إلغاء الخصم؟":"Cancel deduction?","حساب العجز:":"Shortage valued:","بسعر التكلفة":"At cost","بسعر البيع":"At selling price","بالتكلفة":"at cost","(بسعر البيع)":"(at selling price)","(بالتكلفة)":"(at cost)","قيمة الفرق":"Value of difference","آخر جرد":"Last count","عجز":"Shortage","بالتكلفة":"at cost","إجمالي العجز من كل الجرود":"Total shortage from all counts","لسه ما اتعملش جرد على عهدته":"No count done on his custody yet","نتيجة آخر جرد":"Last count result","مظبوط":"Matches","قيمة العهدة بسعر البيع":"Custody value at selling price","بالتكلفة":"at cost","الربح المتوقع":"Expected profit","سعر البيع":"Selling price","القيمة بسعر البيع":"Value at selling price","بيجهّز قارئ الباركود...":"Preparing the barcode reader...","محتاج نت أول مرة عشان يحمّل قارئ الباركود":"Internet is needed the first time to load the barcode reader","حفظ كل الإعدادات":"Save all settings","فيه تغييرات لسه ما اتحفظتش":"There are unsaved changes","كل الإعدادات محفوظة":"All settings are saved","حذف نهائي":"Delete permanently","اتحذف الموظف":"Employee deleted","مفتاح الاستعادة (بيظهر مرة واحدة بس):": "Recovery key (shown once only):", "ابعته لنفسك على واتساب": "Send it to yourself on WhatsApp", "مفتاح استعادة جديد": "New recovery key", "اكتب مفتاح الاستعادة اللي بعتّه لنفسك على واتساب لما فعّلت القفل، وبعدين رقم سري جديد.": "Enter the recovery key you sent yourself on WhatsApp when you enabled the lock, then a new PIN.", "مفتاح الاستعادة (8 أرقام)": "Recovery key (8 digits)", "المفتاح غلط": "Wrong key", "محاولات كتير، جرب بعد ١٠ دقايق": "Too many attempts, try again in 10 minutes","المزامنة بين الأجهزة": "Sync between devices", "المزامنة مش شغالة": "Sync is off", "بيزامن...": "Syncing...", "محفوظ على جهازك": "Synced", "آخر مرة": "last time", "تشغيل المزامنة": "Turn on sync", "زامن دلوقتي": "Sync now", "مزامنة كاملة من الأول": "Full re-sync", "إيقاف المزامنة": "Turn off sync", "الإيميل": "Email", "الباسورد": "Password", "طريقة الإعداد (مرة واحدة بس)": "Setup steps (one time only)", "املا كل الخانات": "Fill in all fields", "المزامنة شغالة": "Sync is on", "مقدرتش أشغل المزامنة": "Could not turn on sync", "الإيميل أو الباسورد غلط": "Wrong email or password", "الـ API Key غلط": "Wrong API key", "مفيش نت دلوقتي، هيتزامن لما يرجع": "No internet now, will sync when it returns", "الـ Rules في Firebase مش متظبطة": "Firebase Rules are not set correctly", "اسم المشروع غلط أو Firestore مش متفعلة": "Wrong project ID or Firestore not enabled", "حصلت مشكلة في المزامنة": "A sync problem happened","الخلطة (ناعم + عصري)": "Mix (soft + modern)", "ناعم ومريح": "Soft and cozy", "عصري بسيط": "Simple modern", "رسمي ومنظم": "Formal and organized", "مرح للأطفال": "Playful for kids", "داكن احترافي": "Professional dark", "الشكل ده ليه ألوانه الخاصة، فالألوان والوضع (فاتح/داكن) مش بيأثروا عليه.": "This look has its own colours, so the palette and light/dark mode do not affect it.", "رقم واتساب لاستعادة الرقم السري (اختياري)": "WhatsApp number for PIN recovery (optional)", "حفظ رقم الاستعادة": "Save recovery number", "هنحضرلك كود استعادة تبعته على واتساب للرقم اللي حددته في الإعدادات.": "We will prepare a recovery code to send on WhatsApp to the number set in Settings.", "حضّر كود الاستعادة": "Prepare recovery code", "افتح واتساب وابعت الكود": "Open WhatsApp and send the code", "اكتب الكود": "Enter the code", "رقم سري جديد (4 إلى 8 أرقام)": "New PIN (4 to 8 digits)", "تأكيد وفتح": "Confirm and unlock", "الكود انتهى، حضّر كود جديد": "The code expired, prepare a new one", "محاولات كتير، حضّر كود جديد": "Too many attempts, prepare a new code", "الكود غلط": "Wrong code", "الرقم الجديد لازم يكون من 4 إلى 8 أرقام": "The new PIN must be 4 to 8 digits", "اتغير الرقم السري": "PIN changed", "رقم الاستعادة مش صحيح": "Recovery number is invalid", "الرقم مش صحيح": "The number is invalid", "فعّل القفل الأول (اكتب رقم سري واحفظه)": "Enable the lock first (enter a PIN and save it)", "اتحفظ رقم الاستعادة": "Recovery number saved", "اتمسح رقم الاستعادة": "Recovery number removed", "لو نسيت الرقم، هتدوس «نسيت الرقم» ويتحضرلك كود من ٦ أرقام تبعته على الرقم ده في واتساب. الرقم السري نفسه متخزن مشفر فمينفعش يتبعت، فالكود بيسمحلك تحط رقم جديد. تنبيه: الرسالة بتتفتح على نفس الجهاز، فاللي ماسكه هيشوف الكود. ده للراحة مش حماية قوية.": "If you forget the PIN, tap Forgot PIN to get a 6-digit code to send to this number on WhatsApp. The PIN itself is stored hashed so it cannot be sent; the code lets you set a new one. Note: the message opens on the same device, so whoever holds it can see the code. This is for convenience, not strong protection.","كشف مرتبات الشهر": "Month payroll sheet", "تقرير سنوي": "Yearly report", "إعدادات الحساب (غياب، أوفر تايم، عمولة، تأمينات، إجازات)": "Calculation settings (absence, overtime, commission, insurance, leave)", "أيام الشهر للحساب": "Days per month for calculation", "ساعات اليوم": "Hours per day", "معامل الساعة الإضافية": "Overtime multiplier", "عمولة المبيعات %": "Sales commission %", "تأمينات %": "Insurance %", "ضريبة %": "Tax %", "رصيد الإجازات السنوي (يوم)": "Annual leave balance (days)", "مندوب مرتبط": "Linked rep", "بدون": "None", "ملف الموظف": "Employee file", "الرقم القومي": "National ID", "تاريخ العقد": "Contract date", "المستندات الموجودة": "Documents on file", "صورة بطاقة، عقد، فيش...": "ID copy, contract, record...", "الكمية": "Quantity", "تقسيط على كام شهر": "Split over how many months", "إضافات الشهر (ج)": "Additions this month (EGP)", "غياب": "Absence", "تأخير": "Lateness", "أوفر تايم": "Overtime", "عمولة": "Commission", "إجازة": "Leave", "+ غياب": "+ Absence", "+ تأخير": "+ Lateness", "+ أوفر تايم": "+ Overtime", "+ عمولة": "+ Commission", "+ إجازة": "+ Leave", "ابعت على واتساب": "Send on WhatsApp", "إضافات": "Additions", "تأمينات": "Insurance", "ضريبة": "Tax", "تأمينات وضريبة": "Insurance and tax", "عدد أيام الغياب": "Absence days", "ساعات التأخير": "Late hours", "عدد الساعات الإضافية": "Overtime hours", "إجمالي المبيعات (ج)": "Total sales (EGP)", "عدد أيام الإجازة": "Leave days", "اكتب عدد الأيام": "Enter the number of days", "شهور اتصرفت": "Months paid", "اللي اتصرف": "Total paid", "رصيد الإجازات": "Leave balance", "تقرير مرتبات سنة": "Payroll report for year", "يوم": "days", "مندوب:": "Rep:", "رصيد الإجازات السنوي": "Annual leave", "مرحّل للشهر الجاي:": "Carried to next month:", "الإجازة بتتخصم من رصيد الإجازات السنوي ومش بتأثر على المرتب.": "Leave is deducted from the annual leave balance and does not affect salary.", "المكافأة بتتضاف لمرتب الشهر اللي تختاره.": "The bonus is added to the salary of the month you choose.", "الخصم بيتحسب على مرتب الشهر اللي تختاره (جزاء، عجز...).": "The deduction counts toward the salary of the month you choose (penalty, shortage...).", "السلفة بتتخصم من مرتب الشهر اللي تختاره. اكتب عدد الشهور لو عايز تقسطها، والنظام هيوزعها على شهور ورا بعض.": "The advance is deducted from the salary of the month you choose. Enter a number of months to split it across consecutive months.", "اكتب المبلغ": "Enter the amount", "إضافات (مكافآت وأوفر تايم وعمولات)": "Additions (bonuses, overtime, commissions)", "خصومات (غياب وتأخير وجزاءات)": "Deductions (absence, lateness, penalties)", "- تأمينات": "- Insurance", "- ضريبة": "- Tax", "اتحفظ الموظف": "Employee saved","المرتبات": "Payroll", "الموظفين والسلف والخصومات وكشوف المرتبات": "Employees, advances, deductions and payslips", "الشهر": "Month", "موظف": "employee", "+ موظف": "+ Employee", "طباعة كشف مرتبات الشهر": "Print this month's payroll", "المؤرشفين": "Archived", "اسم الموظف": "Employee name", "الوظيفة": "Job title", "بائع، محاسب، سواق...": "Salesperson, accountant, driver...", "المرتب الشهري (ج)": "Monthly salary (EGP)", "رقم الموبايل": "Mobile number", "تاريخ التعيين": "Hire date", "حفظ الموظف": "Save employee", "يتحسب على مرتب شهر": "Counts toward the salary of", "ملاحظة / السبب": "Note / reason", "إجمالي المرتبات (ج)": "Total salaries (EGP)", "سلف الشهر (ج)": "Advances this month (EGP)", "خصومات الشهر (ج)": "Deductions this month (EGP)", "صافي المطلوب صرفه (ج)": "Net to pay (EGP)", "اتصرف (ج)": "Paid (EGP)", "لسه هيتصرف (ج)": "Still to pay (EGP)", "مفيش موظفين هنا": "No employees here", "لسه مفيش موظفين": "No employees yet", "اضغط «موظف» وضيف الاسم والوظيفة والمرتب، وبعدها سجل السلف والخصومات من كارت كل موظف.": "Tap \"Employee\" and add the name, job and salary, then record advances and deductions from each employee card.", "رحّل للشهر اللي بعده": "Move to next month", "الصافي بالسالب": "Net is negative", "لسه": "Pending", "الأساسي": "Base", "مكافآت": "Bonuses", "خصومات": "Deductions", "سلف": "Advances", "الصافي": "Net", "سلف متأجلة لشهور جاية:": "Advances deferred to later months:", "اتصرف بتاريخ": "Paid on", "اتصرف": "Paid", "إلغاء الصرف": "Undo payment", "+ سلفة": "+ Advance", "+ خصم": "+ Deduction", "+ مكافأة": "+ Bonus", "صرف المرتب": "Pay salary", "كشف مرتب": "Payslip", "سلفة": "Advance", "خصم": "Deduction", "مكافأة": "Bonus", "السلفة بتتخصم من مرتب الشهر اللي تختاره. لو عايز تقسطها، سجلها على شهر وبعدين رحّل الجزء اللي عايزه.": "The advance is deducted from the salary of the month you choose. To split it, record it on one month and then move the part you want.", "الخصم بيتحسب على مرتب الشهر اللي تختاره (غياب، جزاء، عجز...).": "The deduction counts toward the salary of the month you choose (absence, penalty, shortage...).", "المكافأة بتتضاف لمرتب الشهر اللي تختاره.": "The bonus is added to the salary of the month you choose.", "اكتب المبلغ": "Enter the amount", "اختار الشهر": "Choose the month", "مرتب الشهر ده اتصرف، اختار شهر تاني": "This month's salary was paid, choose another month", "اتحفظ الموظف": "Employee saved", "رقم الموبايل مش صحيح": "The mobile number is invalid", "مرتب الشهر اللي بعده اتصرف": "Next month's salary was already paid", "اترحّلت لشهر": "Moved to", "الصافي بالسالب. رحّل جزء من السلف أو عدّل الخصومات": "Net is negative. Move part of the advances or adjust the deductions", "اتسجل صرف المرتب": "Salary payment recorded", "كشف مرتبات": "Payroll sheet", "كشف مرتبات الشهر": "Month payroll sheet", "البند": "Item", "المرتب الأساسي": "Base salary", "+ مكافآت": "+ Bonuses", "- خصومات": "- Deductions", "- سلف": "- Advances", "تفاصيل الحركات": "Movement details", "توقيع الموظف": "Employee signature", "توقيع المسؤول": "Manager signature", "المحاسب": "Accountant", "المدير": "Manager", "الموظف": "Employee", "الحالة": "Status", "الإجمالي": "Total", "النوع": "Type", "اتسجلت": "Recorded", "الاسم": "Name", "لـ": "for","شريط التنقل": "Navigation bar", "اختار لحد ٤ أقسام تظهر في الشريط اللي تحت ورتبهم زي ما تحب. باقي الأقسام بتلاقيها في «المزيد» وهو دايمًا آخر الشريط. الاختيار بيتحفظ على الجهاز ده.": "Choose up to 4 sections to show in the bottom bar and order them as you like. The other sections are under \"More\", which is always last. This choice is saved on this device.", "الترتيب الافتراضي": "Default order", "حرّك لليمين": "Move right", "حرّك لليسار": "Move left", "في «المزيد»": "In \"More\"", "ملخص النهارده والمهام": "Today's summary and tasks", "قاعدة العملاء والرسائل": "Customer base and messages", "الطلبات والفواتير": "Orders and invoices", "المنتجات والمخازن والمشتريات": "Products, warehouses and purchases", "كل الأقسام في الشريط": "All sections are in the bar", "تقدر ترجع تنقل أقسام لـ«المزيد» من الإعدادات.": "You can move sections back to \"More\" from Settings.", "رجع الترتيب الافتراضي": "Default order restored", "أقصى حاجة ٤ أقسام في الشريط": "At most 4 sections in the bar", "لازم يفضل قسمين على الأقل في الشريط": "At least 2 sections must stay in the bar","النهارده": "Today", "طلب جديد": "New order", "طلب النهارده": "Orders today", "مبيعات النهارده (ج)": "Sales today (EGP)", "اتحصّل النهارده (ج)": "Collected today (EGP)", "زيارات المناديب المنفذة": "Rep visits completed", "طلبات محتاجة تسليم": "Orders to deliver", "زيارات المناديب النهارده": "Rep visits today", "الأكثر مبيعًا الأسبوع ده": "Best sellers this week", "مفيش طلبات مستنية": "No pending orders", "كل الطلبات اتسلمت.": "All orders were delivered.", "كل الطلبات": "All orders", "مفيش زيارات النهارده": "No visits today", "كلف مندوب بزيارة من زرار «زيارة مندوب».": "Assign a rep a visit with the \"Rep visit\" button.", "لسه مفيش مبيعات الأسبوع ده": "No sales this week yet", "هيظهر هنا أكتر منتج اتباع.": "The best-selling product will show here.", "اتباع": "Sold", "قطعة": "pcs", "إيراد": "Revenue","المزيد": "More", "ناعم (الافتراضي)": "Soft (default)", "التنقل": "Navigation", "رسائل واتساب جماعية وقوالب الرسائل": "Bulk WhatsApp messages and message templates", "مواعيد تكلم فيها العملاء تاني": "Dates to talk to customers again", "الزيارات وخطوط السير وتقارير المناديب": "Visits, routes and rep reports", "الشكاوى والاستفسارات": "Complaints and inquiries", "المتجر والنسخ الاحتياطي والقفل والشكل واللغة": "Store, backup, lock, look and language", "المخزون": "Inventory","وردي": "Pink", "مهم:": "Important:", "نسخة احتياطية": "backup", "كل البيانات محفوظة على الجهاز ده بس ومفيش مزامنة بين الأجهزة. خد نسخة احتياطية من الأزرار اللي فوق كل أسبوع تقريبًا، وانقلها على أي جهاز تاني بزرار «استيراد نسخة احتياطية»": "All data is saved on this device only and there is no sync between devices. Take a backup with the buttons above about once a week, and move it to any other device with the \"Import backup\" button", "استيراد نسخة احتياطية": "Import backup", "منى أحمد, 01012345678\nمحمد علي, 01123456789": "Mona Ahmed, 01012345678\nMohamed Ali, 01123456789", "أحمد سعيد, 01012345678, شارع البحر\nمتجر النور, 01122334455, ميدان الساعة": "Ahmed Said, 01012345678, Sea Street\nAl Nour Store, 01122334455, Clock Square", "عربية ريموت, 350, 220, 10, 3, سيارات\nعروسة باربي, 180, 110, 6, 2, عرايس, ممر 1 رف 2": "RC car, 350, 220, 10, 3, Cars\nBarbie doll, 180, 110, 6, 2, Dolls, Aisle 1 shelf 2", "ممر 2 رف 3": "Aisle 2 shelf 3", "يسأل عن عربية الريموت، أكلمه تاني": "Asked about the RC car, call him again", "عرايس، سيارات، تركيب...": "Dolls, cars, building sets..."});
 const AR_RE=/[\u0600-\u06FF]/;
 const EN_RE=new RegExp("(?<![\\u0600-\\u06FF])("+Object.keys(EN).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&")).join("|")+")(?![\\u0600-\\u06FF])","g");
 function trS(s){return String(s).replace(EN_RE,m=>EN[m]).replace(/،/g,",").replace(/؟/g,"?")}
@@ -2657,9 +3084,10 @@ if(PIN_FORGOT_WIPES){
     else{wipeArmed=Date.now();$("lockMsg").textContent="اضغط تاني للتأكيد. هتتمسح كل البيانات."}
   });
 }
-async function restoreFrom(obj){
+async function restoreFrom(obj){sysOff=1;try{return await restoreFrom0(obj)}finally{sysOff=0}}
+async function restoreFrom0(obj){
   let n=0;
-  for(const k of ["customers","orders","reps","follow","tickets","camps","templates","sent","codes","staff","staffmoves","payslips","products","warehouses","moves","suppliers","purchases","transfers","counts","spay","expenses","seasons","trash","settlements","cheques","cashm"]){
+  for(const k of ["customers","orders","reps","follow","tickets","camps","templates","sent","codes","staff","staffmoves","payslips","products","warehouses","moves","suppliers","purchases","transfers","counts","spay","expenses","seasons","trash","vehicles","stations","fuellogs","stpays","repcash","users","closes","settlements","returns","opay"]){
     for(const x of (Array.isArray(obj[k])?obj[k]:[])){const {id,...d}=x||{};if(!id)continue;await col(k).doc(String(id)).set(d);n++}}
   for(const v of (Array.isArray(obj.visits)?obj.visits:[])){const {id,...d}=v||{};if(!id||!d.repId)continue;await col("visits/"+d.repId+"/items").doc(String(id)).set(d);n++}
   if(obj.settings&&typeof obj.settings==="object")await db.doc("settings/main").set(obj.settings);
@@ -2863,78 +3291,6 @@ document.addEventListener("click",async e=>{
 });
 
 
-/* ---------- إضافات: الخزنة، الشيكات، النسخ التلقائي، طباعة وإكسيل أي صفحة، تحذير الخسارة ---------- */
-const X={cheques:[],cashm:[]};
-const egp=n=>money(Math.round((Number(n)||0)*100)/100)+" ج";
-NAVALL.push(["tools","الخزنة والشيكات","الخزنة، الشيكات وإيصالات الأمانة، النسخ التلقائي"]);
-NAV_ICONS.tools='<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>';
-MGR_TABS.push(["tools","الخزنة والشيكات"]);ROLE_HID.push("tools");
-function cashRows(){
-  const r=[],add=(date,text,v)=>{v=Number(v)||0;if(v)r.push({date:date||"",text,v})};
-  for(const o of S.orders)if(o.status!=="cancel")add(o.date,"تحصيل طلب: "+custName(o.custId),o.paid);
-  for(const e of S.expenses)add(e.date,"مصروف "+(e.cat||""),-e.amount);
-  for(const p of S.purchases)if(p.status!=="cancel")add(p.date,"مدفوع فاتورة شراء",-p.paid);
-  for(const p of S.spay)add(p.date,"دفعة لمورد",-p.amount);
-  for(const p of S.payslips)add(ymd(new Date(p.paidAt||Date.now())),"صرف مرتب",-p.net);
-  for(const m of S.staffmoves)if(m.type==="advance"&&!String(m.note||"").startsWith("مرحّل"))add(m.date,"سلفة موظف",-m.amount);
-  for(const c of X.cashm)add(c.date,c.note||"حركة يدوية",c.amount);
-  return r.sort((a,b)=>b.date.localeCompare(a.date));
-}
-const chqSt={pending:["مستني","warn"],done:["اتصرف","ok"],bounced:["مرتد","bad"]};
-function drawTools(){
-  const rows=cashRows(),total=rows.reduce((s,x)=>s+x.v,0);
-  const q=[...X.cheques].sort((a,b)=>(a.status==="pending"?0:1)-(b.status==="pending"?0:1)||a.due.localeCompare(b.due));
-  if(!$("x_date").value)$("x_date").value=todayStr();
-  $("x_cash").innerHTML=`<div class="stats"><div class="stat ${total<0?"hot":""}"><b>${egp(total)}</b><span>الموجود في الخزنة</span></div></div>`+
-    (rows.length?`<div class="tw"><table class="tbl"><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr>${rows.slice(0,200).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.text)}</td><td class="${x.v<0?"qty-neg":"qty-pos"}">${egp(x.v)}</td></tr>`).join("")}</table></div>`:"");
-  $("x_manual").innerHTML=X.cashm.map(c=>`<div class="card"><div class="row"><span>${fmtDate(c.date)} · ${esc(c.note||"")}</span><b>${egp(c.amount)}</b></div><div class="acts"><button class="sm ghost danger" data-act="x-del" data-c="cashm" data-id="${c.id}">حذف</button></div></div>`).join("");
-  $("x_chqs").innerHTML=q.map(c=>`<div class="card"><div class="row"><div><h3>${esc(c.kind)} — ${esc(c.name)}</h3><div class="meta">${c.dir==="in"?"ليك":"عليك"} · ${fmtDate(c.due)}</div></div><span class="pill ${chqSt[c.status][1]}">${egp(c.amount)} · ${chqSt[c.status][0]}</span></div><div class="acts">${c.status==="pending"?`<button class="sm pri" data-act="x-done" data-id="${c.id}">اتصرف</button><button class="sm" data-act="x-bounce" data-id="${c.id}">مرتد</button>`:""}<button class="sm ghost danger" data-act="x-del" data-c="cheques" data-id="${c.id}">حذف</button></div></div>`).join("")||empty("مفيش شيكات أو إيصالات","");
-  drawSnaps();
-}
-/* نسخ تلقائية يومية على الجهاز */
-function idb(mode,fn){return new Promise((ok,no)=>{const r=indexedDB.open("crm_backups",1);r.onupgradeneeded=()=>r.result.createObjectStore("s",{keyPath:"id"});r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction("s",mode),q=fn(t.objectStore("s"));t.oncomplete=()=>{r.result.close();ok(q&&q.result)};t.onerror=()=>no(t.error)}})}
-const snapData=()=>{const st=LocalDB.snapshot(),o={};for(const k of Object.keys(st))if(k!=="security")o[k]=JSON.parse(JSON.stringify(st[k]));return o};
-async function takeSnap(id){const st=LocalDB.snapshot();if(!["customers","orders","products"].some(k=>Object.keys(st[k]||{}).length))return;
-  try{await idb("readwrite",s=>s.put({id,at:Date.now(),data:snapData()}));const all=(await idb("readonly",s=>s.getAll())).sort((a,b)=>b.at-a.at);for(const x of all.slice(14))await idb("readwrite",s=>s.delete(x.id))}catch(e){}}
-async function drawSnaps(){try{const all=(await idb("readonly",s=>s.getAll())).sort((a,b)=>b.at-a.at);$("x_snaps").innerHTML=all.map(x=>`<div class="bar"><span class="grow">${new Date(x.at).toLocaleString("ar-EG")}</span><button class="sm" data-act="x-restore" data-id="${esc(x.id)}">استرجاع</button></div>`).join("")||"لسه مفيش نسخ"}catch(e){$("x_snaps").textContent="النسخ التلقائي مش متاح على المتصفح ده"}}
-async function restoreSnap(data){
-  await takeSnap("قبل الاسترجاع "+Date.now());
-  const st=LocalDB.snapshot();
-  for(const c of Object.keys(st))if(c!=="security")for(const id of Object.keys(st[c]))if(!data[c]?.[id])await db.collection(c).doc(id).delete();
-  for(const[c,docs]of Object.entries(data))if(c!=="security")for(const[id,d]of Object.entries(docs))await db.collection(c).doc(id).set(d);
-  toast("اترجعت البيانات");setTimeout(()=>location.reload(),600);
-}
-/* طباعة وإكسيل للصفحة المفتوحة */
-function pageCopy(){const s=document.querySelector("section.panel:not([hidden])");if(!s)return null;const v=s.cloneNode(true);v.querySelectorAll("[hidden],button,input,select,textarea,form,.acts,.chips,a.btn,svg").forEach(e=>e.remove());return v}
-function pageCsv(){
-  const s=document.querySelector("section.panel:not([hidden])");if(!s)return;
-  const tables=[...s.querySelectorAll("table")];
-  const rows=tables.length?tables.flatMap(t=>[...t.rows].map(r=>[...r.cells].map(c=>c.textContent)).concat([[]])):[...s.querySelectorAll(".card,.stat")].filter(c=>!c.closest("[hidden]")).map(c=>[c.querySelector("h3,b")?.textContent||"",c.querySelector(".row>b,.row>.pill,span")?.textContent||"",c.querySelector(".meta")?.textContent||""]);
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(c=>{let x=String(c);if(/^[=+@]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'}).join(",")).join("\r\n")],{type:"text/csv"}));a.download=UI.tab+"-"+todayStr()+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
-}
-document.addEventListener("click",async e=>{
-  const el=e.target.closest('[data-act^="x-"]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
-  if(a==="x-print"){const v=pageCopy();if(v)printDoc(S.settings.storeName||"طباعة",v.innerHTML,"page")}
-  else if(a==="x-csv")pageCsv();
-  else if(a==="x-done"){if(!sure(el,"اتصرف ويتسجل في الخزنة؟ اضغط تاني"))return;const c=X.cheques.find(x=>x.id===id);await save(async()=>{await col("cashm").doc("chq_"+id).set({date:todayStr(),amount:c.dir==="in"?c.amount:-c.amount,note:c.kind+" "+c.name});await col("cheques").doc(id).update({status:"done"})})}
-  else if(a==="x-bounce"){if(sure(el,"تسجيله مرتد؟ اضغط تاني"))await save(()=>col("cheques").doc(id).update({status:"bounced"}))}
-  else if(a==="x-del"){if(sure(el,"تأكيد الحذف؟ اضغط تاني"))await save(async()=>{await col(el.dataset.c).doc(id).delete();if(el.dataset.c==="cheques")await col("cashm").doc("chq_"+id).delete()})}
-  else if(a==="x-restore"){if(!sure(el,"هيرجع البيانات زي ما كانت وقتها. اضغط تاني"))return;const x=await idb("readonly",s=>s.get(id));if(x)await restoreSnap(x.data)}
-});
-$("x_cashForm").addEventListener("submit",async e=>{e.preventDefault();const v=num($("x_amount").value);if(!v){toast("اكتب المبلغ");return}
-  if(await save(()=>col("cashm").add({date:$("x_date").value||todayStr(),amount:$("x_type").value==="out"?-Math.abs(v):Math.abs(v),note:$("x_note").value.trim()}))){e.target.reset();toast("اتسجل")}});
-$("x_chqForm").addEventListener("submit",async e=>{e.preventDefault();const v=num($("x_camount").value),name=$("x_cname").value.trim(),due=$("x_cdue").value;if(!name||v<=0||!due){toast("اكتب الاسم والمبلغ والميعاد");return}
-  if(await save(()=>col("cheques").add({name,amount:v,due,kind:$("x_ckind").value,dir:$("x_cdir").value,status:"pending"}))){e.target.reset();toast("اتسجل")}});
-/* تحذير: سعر البيع أقل من التكلفة */
-let lossKey="";
-document.addEventListener("submit",e=>{if(e.target.id!=="ordForm")return;
-  const bad=(rowItems("ord",true)||[]).filter(i=>{const p=i.productId&&prodById(i.productId);return p&&num(p.cost)>0&&num(i.price)<num(p.cost)});
-  const key=bad.map(i=>i.productId+":"+i.price).join();if(bad.length&&key!==lossKey){lossKey=key;e.preventDefault();e.stopImmediatePropagation();toast("⚠️ بتبيع بأقل من التكلفة: "+bad.map(i=>i.name).join("، ")+". اضغط حفظ تاني لو متأكد")}},true);
-function toolsStart(){
-  for(const n of["cheques","cashm"])col(n).onSnapshot(s=>{X[n]=s.docs.map(d=>({...d.data(),id:d.id}));render()});
-  setTimeout(()=>takeSnap(todayStr()),1500);document.addEventListener("visibilitychange",()=>{if(document.hidden)takeSnap(todayStr())});
-}
-
 route();
 (async()=>{
   db=LocalDB;
@@ -2942,7 +3298,7 @@ route();
   try{if(LocalDB.isNew())await seedDefaults()}catch(e){}
   SYNC.postSeed();
   pinSub();
-  connect();toolsStart();
+  connect();
   SYNC.start();
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(()=>{});
