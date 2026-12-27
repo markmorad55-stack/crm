@@ -40,7 +40,7 @@
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 120px}
 .wrap{max-width:880px;margin:0 auto}
-header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:18px 0 6px;margin-inline:-2px}
+header.top{display:flex;align-items:center;gap:8px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:18px 0 6px;margin-inline:-2px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 h1{font:800 30px/1.25 var(--f-display);margin:0}
@@ -199,6 +199,7 @@ details.tools>summary::before{content:"▾ "}details.tools[open]>summary::before
 <div class="wrap" dir="rtl" lang="ar">
 <header class="top">
   <div class="brand"><h1 id="storeTitle">متابعة العملاء</h1><span class="sub" id="syncState">جاري التحميل...</span></div>
+  <button class="ghost sm" id="hdrLogout" data-act="logout" hidden style="margin-inline-start:auto">تسجيل خروج</button>
   </header>
 <main>
 
@@ -817,11 +818,11 @@ details.tools>summary::before{content:"▾ "}details.tools[open]>summary::before
     <h3>قفل بالرقم السري</h3>
     <div class="meta" id="pinState"></div>
     <label>رقم سري جديد (4 إلى 8 أرقام، مش متكرر ولا متتالي)<input id="p_new" type="password" class="ltr" inputmode="numeric" maxlength="8" autocomplete="off"></label>
-    <label>رقم واتساب لاستعادة الرقم السري (اختياري)<input id="p_rec" class="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></label>
-    <div class="bar"><button class="pri" data-act="pin-set">حفظ الرقم</button><button data-act="pin-rec">حفظ رقم الاستعادة</button><button data-act="pin-rk">مفتاح استعادة جديد</button><button data-act="pin-remove" id="pinRemoveBtn" hidden>إلغاء القفل</button></div>
+    <label>رقم واتساب بتاعك (المفتاح بيتبعتلك عليه)<input id="p_rec" class="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></label>
+    <div class="bar"><button class="pri" data-act="pin-set">حفظ الرقم</button><button data-act="pin-rk" id="pinRkBtn" hidden>مفتاح استعادة جديد</button><button data-act="pin-remove" id="pinRemoveBtn" hidden>إلغاء القفل</button></div>
+    <div id="rkBox" class="sheet" hidden style="gap:8px;background:var(--soft)"><div class="meta">مفتاح الاستعادة (بيظهر مرة واحدة بس):</div><b id="rkKey" class="ltr" style="font-size:22px;letter-spacing:3px"></b><a class="btn wa" id="rkLink" target="_blank" rel="noopener" style="justify-content:center">ابعته لنفسك على واتساب</a><div class="note">دوس الزرار عشان واتساب يفتح والرسالة جاهزة، وابعتها لنفسك واحتفظ بيها. لو نسيت الرقم السري هتدوس «عندي مفتاح استعادة» على شاشة القفل وتكتبه وتحط رقم جديد. المفتاح ده مبيمسحش أي بيانات، وكل مفتاح جديد بيلغي القديم.</div></div>
     <div class="note">القفل بيمنع الفضول بس، مش تشفير للبيانات. بيقفل لوحده لو سبت الصفحة أكتر من دقيقة.</div>
-    <div id="rkBox" class="sheet" hidden style="gap:8px;background:var(--soft)"><div class="meta">مفتاح الاستعادة (بيظهر مرة واحدة بس):</div><b id="rkKey" class="ltr" style="font-size:22px;letter-spacing:3px"></b><a class="btn wa" id="rkLink" target="_blank" rel="noopener" style="justify-content:center">ابعته لنفسك على واتساب</a><div class="note">ابعت الرسالة لرقمك دلوقتي واحتفظ بيها. لو نسيت الرقم السري هتكتب المفتاح ده على شاشة القفل وتحط رقم جديد. المفتاح مش بيظهر تاني وأي جهاز بيشوف شاشة القفل مبيشوفوش.</div></div>
-    <div class="note">لو نسيت الرقم السري: على شاشة القفل دوس «نسيت الرقم السري» واكتب مفتاح الاستعادة (اللي بعتّه لنفسك على واتساب) وحط رقم جديد. حدد رقم الاستعادة واحفظ، وهيطلعلك مفتاح جديد كل مرة تحفظ فيها الرقم أو تدوس «مفتاح استعادة جديد».</div>
+    <div class="note">لازم تحفظ مفتاح الاستعادة اللي بيظهر بعد حفظ الرقم. من غيره مفيش طريقة لاسترجاع الرقم، ولو ضاع الاتنين لازم تمسح بيانات المتصفح وترجع نسخة احتياطية.</div>
   </div>
   <div class="sheet" id="devBox" style="margin-top:12px">
     <h3>وضع الجهاز والنسخ التلقائي</h3>
@@ -975,7 +976,7 @@ const col=n=>{
 let raf=0;
 function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)}
 function draw(){
-  $("storeTitle").textContent=UI.repMode?"زياراتي":(S.settings.storeName||"متابعة العملاء")+((curUser()||roleCash())?" · "+whoName():"");
+  lockTitle();$("storeTitle").textContent=UI.repMode?"زياراتي":(S.settings.storeName||"متابعة العملاء")+((curUser()||roleCash())?" · "+whoName():"");
   const t=todayStr();
   const late=S.follow.filter(f=>!f.done&&f.due<=t).length;
   const openTk=S.tickets.filter(k=>k.status!=="done").length;
@@ -3389,7 +3390,6 @@ document.addEventListener("click",e=>{
 applyLook();drawLook();
 
 /* ---------- قفل بالرقم السري ---------- */
-const PIN_FORGOT_WIPES=true;
 let PIN=null,locked=true,hiddenAt=0,_lt=[];
 const newSalt=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return[...a].map(x=>x.toString(16).padStart(2,"0")).join("")};
 async function pinHash(pin,salt){
@@ -3435,15 +3435,13 @@ async function pinHashV1(pin,salt){
 }
 const lockEl=document.createElement("div");
 lockEl.setAttribute("style","position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:24px;font-family:var(--f-body)");
-lockEl.innerHTML='<div id="lockChecking" class="meta">جاري التحميل...</div><div id="lockForm" hidden style="width:100%;max-width:320px;display:grid;gap:12px;text-align:center"><h2 style="margin:0">متابعة العملاء</h2><div class="meta" id="lockHint">اكتب الرقم السري</div><input id="lockUser" autocomplete="off" placeholder="اسم المستخدم (المدير: اتركه فاضي أو اكتب المدير)" hidden style="text-align:center;font-size:18px"><input id="lockInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" class="ltr" style="text-align:center;font-size:20px"><button class="pri" id="lockBtn">فتح</button><div id="lockMsg" class="meta" style="color:var(--danger)"></div><button class="ghost sm" id="lockForgot">نسيت الرقم السري</button><div id="lockWipe" hidden style="display:grid;gap:8px"></div></div>';
+lockEl.innerHTML='<div id="lockChecking" class="meta">جاري التحميل...</div><div id="lockForm" hidden style="width:100%;max-width:320px;display:grid;gap:12px;text-align:center"><h2 id="lockTitle" style="margin:0">متابعة العملاء</h2><div class="meta" id="lockHint">اكتب الرقم السري</div><input id="lockUser" autocomplete="off" placeholder="اسم المستخدم (المدير: اتركه فاضي أو اكتب المدير)" hidden style="text-align:center;font-size:18px"><input id="lockInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" class="ltr" style="text-align:center;font-size:20px"><button class="pri" id="lockBtn">فتح</button><div id="lockMsg" class="meta" style="color:var(--danger)"></div><button class="ghost sm" id="lockRecBtn" hidden>عندي مفتاح استعادة</button><div id="lockRec" style="display:grid;gap:8px"></div></div>';
 document.body.appendChild(lockEl);
-$("lockWipe").innerHTML=PIN_FORGOT_WIPES
-  ?'<div class="note">لو نسيت الرقم، الحل الوحيد مسح كل البيانات من الجهاز ده والبدء من جديد (أو استيراد نسخة احتياطية بعدها).</div><button id="lockWipeBtn" style="color:var(--danger)">امسح كل البيانات وافتح</button>'
-  :'';
 function lockUserVis(){const on=S.users.length>0;$("lockUser").hidden=!on;$("lockHint").textContent=on?"اكتب اسم المستخدم والرقم السري":"اكتب الرقم السري"}
-function showLock(){lockUserVis();if(!$("lockUser").value)$("lockUser").value=lsGet("crm_lastuser")||"";lockEl.hidden=false;$("lockChecking").hidden=true;$("lockForm").hidden=false;$("lockInput").value="";$("lockMsg").textContent="";setTimeout(()=>$("lockInput").focus(),50)}
+function lockTitle(){const t=$("lockTitle");if(t)t.textContent=(S.settings&&S.settings.storeName)||"متابعة العملاء"}
+function showLock(){lockTitle();$("lockRecBtn").hidden=!(PIN&&PIN.rkh);$("lockRec").innerHTML="";lockUserVis();if(!$("lockUser").value)$("lockUser").value=lsGet("crm_lastuser")||"";lockEl.hidden=false;$("lockChecking").hidden=true;$("lockForm").hidden=false;$("lockInput").value="";$("lockMsg").textContent="";setTimeout(()=>$("lockInput").focus(),50)}
 function hideLock(){lockEl.hidden=true}
-function drawPin(){$("pinState").textContent=PIN?"القفل شغال":"القفل مش شغال";$("pinRemoveBtn").hidden=!PIN;if(document.activeElement!==$("p_rec"))$("p_rec").value=PIN&&PIN.recovery||""}
+function drawPin(){$("pinState").textContent=PIN?"القفل شغال":"القفل مش شغال";$("pinRemoveBtn").hidden=!PIN;$("hdrLogout").hidden=!PIN||UI.repMode;$("pinRkBtn").hidden=!PIN;if(document.activeElement!==$("p_rec"))$("p_rec").value=PIN&&PIN.recovery||""}
 function onPinSnap(snap){
   PIN=snap.exists?snap.data():null;drawPin();
   if(!PIN){locked=false;hideLock();return}
@@ -3463,30 +3461,26 @@ async function tryUnlock(){
 $("lockBtn").addEventListener("click",tryUnlock);
 $("lockUser").addEventListener("keydown",e=>{if(e.key==="Enter")$("lockInput").focus()});
 $("lockInput").addEventListener("keydown",e=>{if(e.key==="Enter")tryUnlock()});
-$("lockForgot").addEventListener("click",()=>{$("lockWipe").hidden=false;drawRec()});
-{const d=document.createElement("div");d.id="lockRec";d.setAttribute("style","display:grid;gap:8px");$("lockWipe").insertAdjacentElement("afterend",d)}
+
+function showRk(rk,rec){$("rkBox").hidden=false;$("rkKey").textContent=rk;$("rkLink").href=waLink(rec,`مفتاح استعادة الرقم السري لـ ${S.settings.storeName||"متابعة العملاء"}: ${rk}\nاحتفظ بالرسالة دي. هتحتاجه لو نسيت الرقم السري.`)}
+function newRk(){const a=new Uint32Array(1);crypto.getRandomValues(a);return String(10000000+a[0]%90000000)}
 const rkTry=()=>{try{return JSON.parse(localStorage.getItem("crm_rk_try")||"{}")}catch(e){return{}}};
-function drawRec(){
-  const box=$("lockRec");
-  if(!PIN||!PIN.rkh){box.innerHTML="";return}
-  box.innerHTML=`<div class="note">اكتب مفتاح الاستعادة اللي بعتّه لنفسك على واتساب لما فعّلت القفل، وبعدين رقم سري جديد.</div><input id="recIn" class="ltr" inputmode="numeric" maxlength="8" placeholder="مفتاح الاستعادة (8 أرقام)" autocomplete="off" style="text-align:center"><input id="recNew" type="password" class="ltr" inputmode="numeric" maxlength="8" placeholder="رقم سري جديد (4 إلى 8 أرقام)" autocomplete="off" style="text-align:center"><button class="pri" id="recOk">تأكيد وفتح</button>`;
+$("lockRecBtn").addEventListener("click",()=>{
+  const box=$("lockRec");if(box.innerHTML){box.innerHTML="";return}
+  box.innerHTML='<div class="note">اكتب مفتاح الاستعادة (8 أرقام) وبعدين رقم سري جديد.</div><input id="recIn" class="ltr" inputmode="numeric" maxlength="8" placeholder="مفتاح الاستعادة" autocomplete="off" style="text-align:center"><input id="recNew" type="password" class="ltr" inputmode="numeric" maxlength="8" placeholder="رقم سري جديد (4 إلى 8 أرقام)" autocomplete="off" style="text-align:center"><button class="pri" id="recOk">تغيير الرقم السري</button>';
   $("recOk").addEventListener("click",async()=>{
     const t=rkTry();if(t.n>=5&&Date.now()-t.at<10*60000){$("lockMsg").textContent="محاولات كتير، جرب بعد ١٠ دقايق";return}
     const nv=toLatin($("recNew").value).replace(/\D/g,""),k=toLatin($("recIn").value).replace(/\D/g,"");
-    if(await pinHash(k,PIN.salt)!==PIN.rkh){const n=(t.n>=5&&Date.now()-t.at>=10*60000?0:t.n||0)+1;try{localStorage.setItem("crm_rk_try",JSON.stringify({n,at:Date.now()}))}catch(e){}$("lockMsg").textContent="المفتاح غلط";return}
+    if(!PIN||!PIN.rkh||await pinHash(k,PIN.salt)!==PIN.rkh){const n=(t.n>=5&&Date.now()-t.at>=10*60000?0:t.n||0)+1;try{localStorage.setItem("crm_rk_try",JSON.stringify({n,at:Date.now()}))}catch(e){}try{secLog("فشل مفتاح استعادة","مفتاح استعادة",n)}catch(e){}$("lockMsg").textContent="المفتاح غلط";return}
     {const w=pinWeak(nv);if(w){$("lockMsg").textContent=w;return}}
-    const salt=newSalt(),hash=await pinHash(nv,salt),rkh=await pinHash(k,salt);
-    const ok=await save(()=>db.doc("security/pin").set({salt,hash,recovery:PIN.recovery,rkh}));
-    if(ok){try{localStorage.removeItem("crm_rk_try")}catch(e){}locked=false;lsSet("crm_role","");lsSet("crm_user","");hideLock();toast("اتغير الرقم السري")}
+    const salt=newSalt(),hash=await pinHash(nv,salt),rk=newRk(),rkh=await pinHash(rk,salt);
+    const ok=await save(()=>db.doc("security/pin").set({salt,hash,recovery:PIN.recovery||"",rkh}));
+    if(ok){try{localStorage.removeItem("crm_rk_try")}catch(e){}
+      box.innerHTML='<div class="note">اتغير الرقم السري. ده مفتاح الاستعادة الجديد، احتفظ بيه (بيظهر مرة واحدة):</div><b class="ltr" style="font-size:22px;letter-spacing:3px">'+rk+'</b>'+(PIN&&PIN.recovery?'<a class="btn wa" target="_blank" rel="noopener" style="justify-content:center" href="'+waLink(PIN.recovery,"مفتاح استعادة الرقم السري الجديد: "+rk)+'">ابعته لنفسك على واتساب</a>':'')+'<button class="pri" id="recDone">تمام، فتح</button>';
+      $("recDone").addEventListener("click",()=>{locked=false;lsSet("crm_role","");lsSet("crm_user","");hideLock();toast("اتغير الرقم السري")});
+    }
   });
-}
-if(PIN_FORGOT_WIPES){
-  let wipeArmed=0;
-  $("lockWipeBtn").addEventListener("click",()=>{
-    if(Date.now()-wipeArmed<6000){localStorage.removeItem("crm_db_v1");location.reload()}
-    else{wipeArmed=Date.now();$("lockMsg").textContent="اضغط تاني للتأكيد. هتتمسح كل البيانات."}
-  });
-}
+});
 async function restoreFrom(obj){sysOff=1;try{return await restoreFrom0(obj)}finally{sysOff=0}}
 async function restoreFrom0(obj){
   let n=0;
@@ -3506,12 +3500,6 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden)hiddenAt=Date.now();
   else if(hiddenAt&&PIN&&Date.now()-hiddenAt>60000){locked=true;showLock()}
 });
-function newRk(){const a=new Uint32Array(1);crypto.getRandomValues(a);return String(10000000+a[0]%90000000)}
-function showRk(rk,rec){
-  $("rkBox").hidden=false;
-  $("rkKey").textContent=rk;
-  $("rkLink").href=waLink(rec,`مفتاح استعادة الرقم السري لـ ${S.settings.storeName||"متابعة العملاء"}: ${rk}\nاحتفظ بالرسالة دي. هتحتاجه لو نسيت الرقم السري.`);
-}
 document.addEventListener("click",async e=>{
   const el=e.target.closest('[data-act^="pin-"]');if(!el)return;
   if(el.dataset.act==="pin-set"){
@@ -3520,18 +3508,17 @@ document.addEventListener("click",async e=>{
     const salt=newSalt();
     const hash=await pinHash(v,salt);
     const rr=$("p_rec").value.trim(),rec=rr?normPhone(rr):(PIN&&PIN.recovery)||"";
-    if(rr&&!rec){toast("رقم الاستعادة مش صحيح");return}
-    const rk=rec?newRk():"",rkh=rec?await pinHash(rk,salt):"";
+    if(!rec){toast("اكتب رقم واتساب بتاعك الأول");return}
+    const rk=newRk(),rkh=await pinHash(rk,salt);
     const ok=await save(()=>db.doc("security/pin").set({salt,hash,recovery:rec,rkh}));
-    if(ok){$("p_new").value="";toast("اتفعل القفل");if(rk)showRk(rk,rec)}
-  }else if(el.dataset.act==="pin-rec"||el.dataset.act==="pin-rk"){
-    if(!PIN){toast("فعّل القفل الأول (اكتب رقم سري واحفظه)");return}
-    const rr=$("p_rec").value.trim(),rec=rr?normPhone(rr):(el.dataset.act==="pin-rk"?PIN.recovery||"":"");
-    if(rr&&!rec){toast("الرقم مش صحيح");return}
-    if(!rec){const ok0=await save(()=>db.doc("security/pin").set({salt:PIN.salt,hash:PIN.hash,recovery:"",rkh:""}));if(ok0)toast("اتمسح رقم الاستعادة");return}
+    if(ok){$("p_new").value="";toast("اتفعل القفل");showRk(rk,rec)}
+  }else if(el.dataset.act==="pin-rk"){
+    if(!PIN){toast("فعّل القفل الأول");return}
+    const rr=$("p_rec").value.trim(),rec=rr?normPhone(rr):PIN.recovery||"";
+    if(!rec){toast("اكتب رقم واتساب بتاعك الأول");return}
     const rk=newRk(),rkh=await pinHash(rk,PIN.salt);
     const ok=await save(()=>db.doc("security/pin").set({salt:PIN.salt,hash:PIN.hash,recovery:rec,rkh}));
-    if(ok){toast("اتحفظ رقم الاستعادة");showRk(rk,rec)}
+    if(ok){toast("اتعمل مفتاح جديد");showRk(rk,rec)}
   }else{
     const ok=await save(()=>db.doc("security/pin").delete());
     if(ok)toast("اتلغى القفل");
