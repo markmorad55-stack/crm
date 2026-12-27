@@ -201,6 +201,7 @@ details.tools>summary::before{content:"▾ "}details.tools[open]>summary::before
   <div class="brand"><h1 id="storeTitle">متابعة العملاء</h1><span class="sub" id="syncState">جاري التحميل...</span></div>
   <button class="ghost sm" id="hdrLogout" data-act="logout" hidden style="margin-inline-start:auto">تسجيل خروج</button>
   </header>
+<div id="licBar" hidden style="margin:6px 0;padding:10px 12px;border-radius:12px;font-weight:600;cursor:pointer"></div>
 <main>
 
 <!-- لوحة التحكم -->
@@ -683,7 +684,8 @@ details.tools>summary::before{content:"▾ "}details.tools[open]>summary::before
 <section class="panel" id="p-pos" hidden>
   <h2>بيع سريع</h2>
   <div class="meta" id="posShift"></div>
-  <div class="bar"><input id="pos_q" placeholder="ابحث بالاسم أو اكتب الكود واضغط Enter" class="grow" autocomplete="off" aria-label="بحث منتج"></div>
+  <div class="bar"><input id="pos_q" placeholder="ابحث بالاسم أو اكتب الكود واضغط Enter" class="grow" autocomplete="off" aria-label="بحث منتج"><button id="pos_scan" hidden>مسح بالكاميرا</button></div>
+  <div id="posScanBox" hidden><video id="posVid" playsinline muted style="width:100%;max-height:34vh;border-radius:12px;background:#000"></video><div class="note" style="margin-top:6px">وجّه الكاميرا على باركود المنتج وهيتضاف للسلة لوحده، وتقدر تمسح منتجات ورا بعض. دوس «مسح بالكاميرا» تاني عشان تقفلها. وقارئ الباركود (USB) شغال عادي: اضغط في خانة البحث واقرأ.</div></div>
   <div class="list" id="posTiles" style="margin-top:8px;max-height:36vh;overflow:auto"></div>
   <h2 style="margin-top:12px">السلة</h2>
   <div class="list" id="posCart"></div>
@@ -824,6 +826,15 @@ details.tools>summary::before{content:"▾ "}details.tools[open]>summary::before
     <div class="note">القفل بيمنع الفضول بس، مش تشفير للبيانات. بيقفل لوحده لو سبت الصفحة أكتر من دقيقة.</div>
     <div class="note">لازم تحفظ مفتاح الاستعادة اللي بيظهر بعد حفظ الرقم. من غيره مفيش طريقة لاسترجاع الرقم، ولو ضاع الاتنين لازم تمسح بيانات المتصفح وترجع نسخة احتياطية.</div>
   </div>
+  <div class="sheet" id="licBox" style="margin-top:12px">
+    <h3>الاشتراك والتفعيل</h3>
+    <div class="meta" id="licState"></div>
+    <div class="meta">كود جهازك (ابعته لمزوّد البرنامج عشان ياخد كود التفعيل):</div>
+    <div style="display:flex;gap:8px;align-items:center"><b id="licDev" class="ltr" style="font-size:20px;letter-spacing:2px"></b><button class="sm" data-act="lic-copy">نسخ</button></div>
+    <label>كود التفعيل<textarea id="lic_code" class="ltr" rows="3" autocomplete="off" placeholder="الصق الكود هنا"></textarea></label>
+    <div class="bar"><button class="pri" data-act="lic-set">تفعيل</button></div>
+    <div class="note">لما الاشتراك يخلص البرنامج بيفتح للعرض بس (تقدر تشوف بياناتك وتطلّع نسخة احتياطية) لحد ما تدخل كود جديد.</div>
+  </div>
   <div class="sheet" id="devBox" style="margin-top:12px">
     <h3>وضع الجهاز والنسخ التلقائي</h3>
     <div class="note">وضع الكاشير بيخفي المرتبات والمالية والإعدادات والمناديب ومشتريات وتقارير المخزون وتكلفة المنتج. للرجوع لوضع المدير بتكتب الرقم السري. ده منع للفضول مش حماية كاملة للبيانات.</div>
@@ -923,10 +934,77 @@ const segments=()=>[...new Set(S.customers.flatMap(c=>c.tags||[]))].sort((a,b)=>
 const recipients=camp=>S.customers.filter(c=>c.consent==="agreed"&&c.phone&&(camp.custIds?camp.custIds.includes(c.id):(!camp.segment||(c.tags||[]).includes(camp.segment))));
 const sentSet=()=>new Set(S.sent.map(s=>s.campId+"_"+s.custId));
 
+/* ---------- الاشتراك والتفعيل ---------- */
+const LIC_ENFORCE=true;
+const LIC_PUB={"kty":"EC","x":"mmWX4D0t0uBFrmGCpHnyRSfU3Yt1eoDS-tTVgERnGoU","y":"M8bBixs3YIK2WafaS4iEvVoPpRfaDgzrqpDH_wIFI9g","crv":"P-256"};
+const LIC={state:"pending",exp:"",left:0,block:false};
+function licGuard(n){if(LIC.block&&!/^(security|audit|trash)(\/|$)/.test(String(n||"")))throw Object.assign(new Error("lic"),{code:"lic"})}
+function licWrap(d){
+  if(!d||d.__lic||!LIC_ENFORCE)return d;
+  const docW=(p,r)=>new Proxy(r,{get(t,k){if(k==="set"||k==="update"||k==="delete")return async(...a)=>{licGuard(p);return t[k](...a)};const v=t[k];return typeof v==="function"?v.bind(t):v}});
+  const colW=(n,c)=>new Proxy(c,{get(t,k){if(k==="add")return async(...a)=>{licGuard(n);return t.add(...a)};if(k==="doc")return id=>docW(n+"/"+(id||""),t.doc(id));const v=t[k];return typeof v==="function"?v.bind(t):v}});
+  return new Proxy(d,{get(t,k){if(k==="__lic")return true;if(k==="raw")return t;if(k==="collection")return n=>colW(n,t.collection(n));if(k==="doc")return p=>docW(p,t.doc(p));const v=t[k];return typeof v==="function"?v.bind(t):v}});
+}
+function licDev(){let d=lsGet("crm_dev");if(!/^[0-9A-F]{12}$/.test(d||"")){const a=new Uint8Array(6);crypto.getRandomValues(a);d=[...a].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();lsSet("crm_dev",d)}return d}
+const licDevFmt=()=>licDev().match(/.{4}/g).join("-");
+function b64uBytes(s){s=String(s).replace(/[^A-Za-z0-9_-]/g,"");s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const r=atob(s),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+async function licCheck(code){
+  try{
+    if(!(crypto&&crypto.subtle))return{ok:false,err:"المتصفح مش بيدعم التحقق من الكود"};
+    const b=b64uBytes(code);if(b.length!==73||b[0]!==1)return{ok:false,err:"الكود غلط"};
+    const key=await crypto.subtle.importKey("jwk",LIC_PUB,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+    if(!await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,b.slice(9),b.slice(0,9)))return{ok:false,err:"الكود غلط"};
+    const dev=[...b.slice(1,7)].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+    if(dev!==licDev())return{ok:false,err:"الكود ده لجهاز تاني"};
+    const days=b[7]*256+b[8],exp=new Date(Date.UTC(2020,0,1)+days*864e5).toISOString().slice(0,10);
+    return{ok:true,exp};
+  }catch(e){return{ok:false,err:"الكود غلط"}}
+}
+async function licInit(){
+  if(!LIC_ENFORCE){LIC.state="ok";LIC.block=false;return}
+  const now=Date.now(),seen=Number(lsGet("crm_seen")||0);
+  const clock=seen&&now<seen-864e5;
+  if(!clock)lsSet("crm_seen",String(Math.max(now,seen)));
+  const code=lsGet("crm_act")||"";
+  if(!code){LIC.state="none";LIC.block=true}
+  else{
+    const r=await licCheck(code);
+    if(!r.ok){LIC.state="bad";LIC.block=true}
+    else{
+      LIC.exp=r.exp;const t=todayStr();LIC.left=Math.round((Date.parse(r.exp)-Date.parse(t))/864e5);
+      if(clock){LIC.state="clock";LIC.block=true}
+      else if(t>r.exp){LIC.state="expired";LIC.block=true}
+      else{LIC.state="ok";LIC.block=false}
+    }
+  }
+  licDraw();
+}
+const LIC_MSG={none:"البرنامج مش متفعّل (عرض فقط). دوس هنا وادخل كود التفعيل.",bad:"كود التفعيل مش صالح (عرض فقط). دوس هنا وادخل كود جديد.",expired:"الاشتراك انتهى (عرض فقط). دوس هنا وادخل كود جديد.",clock:"تاريخ الجهاز رجع لورا (عرض فقط). صحّح التاريخ أو ادخل كود جديد."};
+function licDraw(){
+  const bar=$("licBar"),st=$("licState");if(!bar)return;
+  let msg="",bg="";
+  if(LIC.state==="ok"){const fmt=fmtDate(LIC.exp);if(LIC.left<=7){msg="الاشتراك هيخلص "+(LIC.left===0?"النهارده":"بعد "+LIC.left+" يوم")+" ("+fmt+"). جدّد الكود.";bg="#f5c542"}if(st)st.textContent="متفعّل لحد "+fmt+" (باقي "+LIC.left+" يوم)"}
+  else{msg=LIC_MSG[LIC.state]||"";bg="#b3261e";if(st)st.textContent=LIC.state==="expired"?"الاشتراك انتهى في "+fmtDate(LIC.exp):LIC.state==="none"?"مش متفعّل":LIC.state==="clock"?"تاريخ الجهاز غير منطقي":"الكود مش صالح"}
+  bar.hidden=!msg;bar.textContent=msg;bar.style.background=bg;bar.style.color=bg==="#f5c542"?"#222":"#fff";
+  const dv=$("licDev");if(dv)dv.textContent=licDevFmt();
+}
+$("licBar").addEventListener("click",()=>{location.hash="set"});
+if(!LIC_ENFORCE)$("licBox").hidden=true;
+document.addEventListener("click",async e=>{
+  const el=e.target.closest('[data-act^="lic-"]');if(!el)return;
+  if(el.dataset.act==="lic-copy"){try{await navigator.clipboard.writeText(licDev());toast("اتنسخ كود الجهاز")}catch(x){toast(licDevFmt())}return}
+  const code=$("lic_code").value.trim();if(!code){toast("الصق كود التفعيل الأول");return}
+  const r=await licCheck(code);if(!r.ok){toast(r.err);return}
+  if(todayStr()>r.exp){toast("الكود ده منتهي");return}
+  lsSet("crm_act",code);$("lic_code").value="";await licInit();toast("اتفعل لحد "+fmtDate(r.exp));
+});
+setInterval(()=>{if(db)licInit()},30*60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&db)licInit()});
 /* ---------- حفظ ---------- */
 async function save(fn){
   if(!db){toast("الحفظ مش متاح دلوقتي");return false}
   try{await fn();return true}catch(e){
+    if(e&&e.code==="lic"){toast("الاشتراك منتهي أو مش متفعّل، البرنامج عرض فقط. فعّله من الإعدادات");return false}
     if(e&&e.closed){toast("شهر "+monthLabel(e.month)+" مقفول. افتح التقفيل من المالية لو محتاج تعدّل");return false}
     toast(e&&e.code==="invalid_argument"?"مش معاك صلاحية التعديل":"حصلت مشكلة في الحفظ، جرب تاني");return false}
 }
@@ -955,7 +1033,7 @@ async function trashPut(n,id){
 const CLOSE_F={orders:"date",expenses:"date",payslips:"month",staffmoves:"month",fuellogs:"date",repcash:"date",stpays:"date",spay:"date",purchases:"date",returns:"date",opay:"date"};
 const findRec=(n,id)=>{const k=n.startsWith("visits/")?"visits":TKEY[n];return k&&S[k]?S[k].find(y=>y.id===id):undefined};
 function closeCheck(n,x,id){
-  if(sysOff||!S.closes.length)return;if(n==="orders"&&x&&id&&Object.keys(x).every(k=>k==="paid"||k==="pay"))return;const f=CLOSE_F[n];if(!f)return;const old=id?findRec(n,id):null;
+  licGuard(n);if(sysOff||!S.closes.length)return;if(n==="orders"&&x&&id&&Object.keys(x).every(k=>k==="paid"||k==="pay"))return;const f=CLOSE_F[n];if(!f)return;const old=id?findRec(n,id):null;
   const hit=[x&&x[f],old&&old[f]].filter(Boolean).map(v=>String(v).slice(0,7)).find(m=>S.closes.some(c=>c.month===m));
   if(hit){const e=new Error("closed");e.closed=true;e.month=hit;throw e}
 }
@@ -1479,7 +1557,7 @@ document.addEventListener("click",async e=>{
     case"restore":$("restoreFile").click();break;
     case"backup":{const o={exportedAt:new Date().toISOString(),customers:S.customers,orders:S.orders,visits:S.visits,reps:S.reps,follow:S.follow,tickets:S.tickets,camps:S.camps,templates:S.templates,sent:S.sent,codes:S.codes,staff:S.staff,staffmoves:S.staffmoves,payslips:S.payslips,products:S.products,warehouses:S.whs,moves:S.moves.filter(m=>!String(m.id).startsWith("tmp")),suppliers:S.suppliers,purchases:S.purchases,transfers:S.transfers,counts:S.counts,spay:S.spay,expenses:S.expenses,seasons:S.seasons,trash:S.trash,vehicles:S.vehicles,stations:S.stations,fuellogs:S.fuellogs,stpays:S.stpays,repcash:S.repcash,users:S.users,closes:S.closes,settlements:S.settlements,returns:S.returns,opay:S.opay,shifts:S.shifts,cashlog:S.cashlog,sret:S.sret,coupons:S.coupons,plans:S.plans,settings:S.settings};
       const okd=await saveFile("backup-"+todayStr()+".json",JSON.stringify(o,null,1));
-      if(okd)save(()=>db.doc("settings/main").set({...S.settings,lastBackupAt:Date.now()}));break}
+      if(okd)save(()=>(db.raw||db).doc("settings/main").set({...S.settings,lastBackupAt:Date.now()}));break}
     case"csv-cust":{const rows=[["الاسم","الرقم","البلد","العنوان","التصنيفات","الموافقة","ملاحظات"],...S.customers.map(c=>[c.name,c.phone?"+"+c.phone:"",c.town||"",c.address||"",(c.tags||[]).join("، "),(consentLabel[c.consent]||consentLabel.none)[0],c.notes||""])];
       saveFile("customers-"+todayStr()+".csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"));break}
     case"ord-new":openOrdForm(null);break;
@@ -1882,7 +1960,7 @@ $("pos_q").addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDef
   if(l.length===1){posAdd(l[0].id);$("pos_q").value="";POS.q="";drawPos()}else toast(l.length?"أكتر من منتج، اختار من القايمة":"مفيش منتج بالكود ده")});
 for(const id of["pos_disc","pos_cust","pos_pts","pos_method","pos_coupon"])$(id).addEventListener("input",()=>{$("pos_paid").dataset.touched="";drawPosCart()});
 $("pos_paid").addEventListener("input",()=>{$("pos_paid").dataset.touched="1"});
-$("pos_scan")?.addEventListener("click",()=>{const b=document.querySelector('[data-act="scan"],#scanBtn');if(b)b.click();else toast("اكتب الكود أو استخدم قارئ الباركود")});
+$("pos_scan").addEventListener("click",()=>startScan("pos"));
 async function posCheckout(){
   if(!POS.cart.length){toast("السلة فاضية");return}
   const t=posTotals(),method=$("pos_method").value;let paid=method==="credit"?num($("pos_paid").value):(($("pos_paid").dataset.touched?num($("pos_paid").value):t.total));
@@ -2999,30 +3077,39 @@ $("pq").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();co
 $("pcatF").addEventListener("change",e=>{UI.pcat=e.target.value;drawProds()});
 
 /* --- مسح الباركود بالكاميرا (النسخة المستقلة بس) --- */
-let scanStream=null,scanTimer=0;
+let scanStream=null,scanTimer=0,scanTarget="inv",lastScan={c:"",t:0};
+const scanVidId=()=>scanTarget==="pos"?"posVid":"scanVid";
 let zxReader=null;
 function loadZX(){return window.ZXing?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";s.crossOrigin="anonymous";s.onload=ok;s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
-function gotCode(raw){const code=String(raw||"").toUpperCase();stopScan();$("pq").value=code;UI.pq=code;drawProds();toast("اتقرا الكود "+code)}
-function stopScan(){try{zxReader&&zxReader.reset()}catch(e){}zxReader=null;clearInterval(scanTimer);scanTimer=0;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$("scanBox").hidden=true}
-async function startScan(){
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=1000;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},90)}catch(e){}}
+function posScanCode(code){
+  const q=toLatin(code).trim().toLowerCase(),now=Date.now();
+  if(lastScan.c===q&&now-lastScan.t<2500)return;lastScan={c:q,t:now};
+  const p=S.products.find(x=>x.active!==false&&(x.sku||"").toLowerCase()===q);
+  if(p){posAdd(p.id);beep();toast("اتضاف: "+p.name)}else toast("مفيش منتج بالكود ده: "+code);
+}
+function gotCode(raw){const code=String(raw||"").toUpperCase();if(scanTarget==="pos"){posScanCode(code);return}stopScan();$("pq").value=code;UI.pq=code;drawProds();toast("اتقرا الكود "+code)}
+function stopScan(){try{zxReader&&zxReader.reset()}catch(e){}zxReader=null;clearInterval(scanTimer);scanTimer=0;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$("scanBox").hidden=true;$("posScanBox").hidden=true}
+async function startScan(target){
   if(scanStream||zxReader){stopScan();return}
+  scanTarget=target||"inv";const boxEl=$(scanTarget==="pos"?"posScanBox":"scanBox");
   if(!("BarcodeDetector" in window)){
     try{toast("بيجهّز قارئ الباركود...");await loadZX()}catch(e){toast("محتاج نت أول مرة عشان يحمّل قارئ الباركود");return}
     try{
-      $("scanBox").hidden=false;zxReader=new ZXing.BrowserMultiFormatReader();
-      zxReader.decodeFromConstraints({video:{facingMode:"environment"}},"scanVid",(res)=>{if(res&&zxReader)gotCode(res.getText())}).catch(()=>{stopScan();toast("الكاميرا مش متاحة أو الإذن مرفوض")});
+      boxEl.hidden=false;zxReader=new ZXing.BrowserMultiFormatReader();
+      zxReader.decodeFromConstraints({video:{facingMode:"environment"}},scanVidId(),(res)=>{if(res&&zxReader)gotCode(res.getText())}).catch(()=>{stopScan();toast("الكاميرا مش متاحة أو الإذن مرفوض")});
     }catch(e){stopScan();toast("الكاميرا مش متاحة أو الإذن مرفوض")}
     return;
   }
   try{
     const det=new BarcodeDetector({formats:["code_39","code_128","ean_13","ean_8","upc_a","qr_code"]});
     scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
-    const v=$("scanVid");v.srcObject=scanStream;await v.play();$("scanBox").hidden=false;
-    scanTimer=setInterval(async()=>{try{const r=await det.detect(v);if(r.length){const code=String(r[0].rawValue||"").toUpperCase();stopScan();$("pq").value=code;UI.pq=code;drawProds();toast("اتقرا الكود "+code)}}catch(e){}},350);
+    const v=$(scanVidId());v.srcObject=scanStream;await v.play();boxEl.hidden=false;
+    scanTimer=setInterval(async()=>{try{const r=await det.detect(v);if(r.length)gotCode(r[0].rawValue)}catch(e){}},350);
   }catch(e){stopScan();toast("الكاميرا مش متاحة أو الإذن مرفوض")}
 }
 window.addEventListener("hashchange",()=>{if(scanStream||zxReader)stopScan()});
-if(SCAN_OK&&navigator.mediaDevices)$("scanBtn").hidden=false;
+if(SCAN_OK&&navigator.mediaDevices){$("scanBtn").hidden=false;$("pos_scan").hidden=false}
 
 /* --- حركة المخزن --- */
 function movFiltered(){return S.moves.filter(m=>(!UI.mvP||m.productId===UI.mvP)&&(!UI.mvW||m.whId===UI.mvW)).sort((a,b)=>(b.at||0)-(a.at||0))}
@@ -3481,7 +3568,7 @@ $("lockRecBtn").addEventListener("click",()=>{
     }
   });
 });
-async function restoreFrom(obj){sysOff=1;try{return await restoreFrom0(obj)}finally{sysOff=0}}
+async function restoreFrom(obj){licGuard("restore");sysOff=1;try{return await restoreFrom0(obj)}finally{sysOff=0}}
 async function restoreFrom0(obj){
   let n=0;
   for(const k of ["customers","orders","reps","follow","tickets","camps","templates","sent","codes","staff","staffmoves","payslips","products","warehouses","moves","suppliers","purchases","transfers","counts","spay","expenses","seasons","trash","vehicles","stations","fuellogs","stpays","repcash","users","closes","settlements","returns","opay","shifts","cashlog","sret","coupons","plans"]){
@@ -3683,10 +3770,11 @@ document.addEventListener("click",async e=>{
 
 route();
 (async()=>{
-  db=LocalDB;
+  db=licWrap(LocalDB);
   SYNC.preSeed();
   try{if(LocalDB.isNew())await seedDefaults()}catch(e){}
   SYNC.postSeed();
+  try{await licInit()}catch(e){}
   pinSub();
   connect();
   SYNC.start();
