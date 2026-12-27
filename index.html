@@ -854,6 +854,7 @@ details.tools>summary::before{content:"▾ "}details.tools[open]>summary::before
   
 <div class="sheet" id="resetBox" style="margin-top:12px">
     <h3>إعادة ضبط</h3>
+    <div class="note">«رجّع الإعدادات للافتراضي» بيمسح اسم المتجر وعنوانه وتليفونه وسطر الفاتورة واللوجو والفروع ويرجّع الحدود وفترة النسخ الاحتياطي لقيمها الأصلية. العملاء والطلبات والمنتجات والمالية ما بتتأثرش.</div>
     <div class="bar"><button data-act="reset-settings">رجّع الإعدادات للافتراضي</button><button data-act="wipe-open" style="color:var(--danger)">مسح كل البيانات</button></div>
     <div id="wipeArea" hidden style="display:grid;gap:10px">
       <div class="note">هيتمسح كل شيء: العملاء والطلبات والمناديب والزيارات والحملات والتذاكر، وبترجع الإعدادات والقوالب الافتراضية. مفيش رجوع.</div>
@@ -1418,7 +1419,7 @@ document.addEventListener("click",async e=>{
     case"quick-fu":location.hash="follow";openFuForm(id);break;
     case"quick-tk":location.hash="tick";openTkForm(id);break;
     case"camp-new":UI.campSel=null;openCampForm();break;
-    case"reset-settings":{const ok=await save(()=>db.doc("settings/main").set({...DEFAULT_SETTINGS,lastBackupAt:S.settings.lastBackupAt||0}));if(ok)toast("رجعت الإعدادات للافتراضي");break}
+    case"reset-settings":{if(!sure(el,"هترجع الإعدادات للافتراضي (بياناتك مش هتتأثر). اضغط تاني للتأكيد"))return;const ok=await save(()=>db.doc("settings/main").set({...DEFAULT_SETTINGS,lastBackupAt:S.settings.lastBackupAt||0,cashOpen:S.settings.cashOpen||0}));if(ok)toast("رجعت الإعدادات للافتراضي");break}
     case"wipe-open":show("wipeArea");break;
     case"wipe-cancel":$("w_confirm").value="";show("wipeArea",false);break;
     case"wipe-do":{
